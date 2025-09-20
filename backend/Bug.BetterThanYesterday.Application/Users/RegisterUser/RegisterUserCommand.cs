@@ -1,6 +1,8 @@
-﻿namespace Bug.BetterThanYesterday.Application.Users.RegisterUser;
+﻿using Bug.BetterThanYesterday.Application.SeedWork;
 
-public class RegisterUserCommand
+namespace Bug.BetterThanYesterday.Application.Users.RegisterUser;
+
+public class RegisterUserCommand : ICommand
 {
 	public RegisterUserCommand(
 		string name,
@@ -12,4 +14,13 @@ public class RegisterUserCommand
 
 	public string Name { get; }
 	public string Email { get; }
+
+	public void Validate()
+	{
+		if (string.IsNullOrWhiteSpace(Name))
+			throw new ArgumentNullException(nameof(Name), "Informe o nome do usuário");
+
+		if (string.IsNullOrWhiteSpace(Email))
+			throw new ArgumentNullException(nameof(Email), "Informe o e-mail do usuário");
+	}
 }
