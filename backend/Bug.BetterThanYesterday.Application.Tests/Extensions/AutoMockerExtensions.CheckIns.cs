@@ -13,9 +13,9 @@ public static partial class AutoMockerExtensions
         mocker.Use(mockedValues.CheckInRepository.Object);
         mocker.Use(mockedValues.CheckIns);
 
-        (mockedValues.PlanParticipantRepository, mockedValues.PlanParticipants) = PlanParticipantRepositoryMockFactory.Create();
-        mocker.Use(mockedValues.PlanParticipantRepository.Object);
-        mocker.Use(mockedValues.PlanParticipants);
+        (mockedValues.PlanMemberRepository, mockedValues.PlanMembers) = PlanMemberRepositoryMockFactory.Create();
+        mocker.Use(mockedValues.PlanMemberRepository.Object);
+        mocker.Use(mockedValues.PlanMembers);
 
         (mockedValues.PlanRepository, mockedValues.Plans) = PlanRepositoryMockFactory.Create();
         mocker.Use(mockedValues.PlanRepository.Object);
