@@ -66,9 +66,16 @@ public sealed class ReviewCheckInUseCase(
                 return Result.Rejected(Messages.MemberIsBlockedInThePlan);
 
             if (plan.GetStatus() != PlanStatus.Running)
+                return Result.Rejected(Messages.OnlyRunningPlansCanReceiveNewCheckIns);
 
             if (!checkIn.IsReviewWindowOpen(plan.CheckInReviewWindowInDays))
                 return Result.Rejected(Messages.CheckInReviewWindowHasAlreadyClosed);
+
+            if (checkIn.IsReviewAlreadyMadeByUser(command.ReviewerId))
+                return Result.Rejected(Messages.ReviewAlreadyMadeByUserForThisCheckIn);
+
+            if (checkIn.IsReviewerCheckInOwner(command.ReviewerId))
+                return Result.Rejected(Messages.ReviewerCannotReviewHisOwnCheckIn);
 
             checkIn.AddReview(Review.Create(command.ReviewerId, command.Status, command.Date));
 
