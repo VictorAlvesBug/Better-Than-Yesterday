@@ -71,6 +71,12 @@ public sealed class ReviewCheckInUseCase(
             if (!checkIn.IsReviewWindowOpen(plan.CheckInReviewWindowInDays))
                 return Result.Rejected(Messages.CheckInReviewWindowHasAlreadyClosed);
 
+            if (checkIn.IsReviewAlreadyMadeByUser(command.ReviewerId))
+                return Result.Rejected(Messages.ReviewAlreadyMadeByUserForThisCheckIn);
+
+            if (checkIn.IsReviewerCheckInOwner(command.ReviewerId))
+                return Result.Rejected(Messages.ReviewerCannotReviewHisOwnCheckIn);
+
             checkIn.AddReview(Review.Create(command.ReviewerId, command.Status, command.Date));
 
             await checkInRepository.UpdateAsync(checkIn);
