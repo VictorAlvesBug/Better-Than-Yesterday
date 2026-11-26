@@ -1,0 +1,142 @@
+﻿using Bug.BetterThanYesterday.Application.CheckIns.AddCheckIn;
+using Bug.BetterThanYesterday.Application.CheckIns.GetCheckInById;
+using Bug.BetterThanYesterday.Application.CheckIns.ListCheckInsByFilter;
+using Bug.BetterThanYesterday.Application.CheckIns.ReplaceCheckIn;
+using Bug.BetterThanYesterday.Application.CheckIns.ReviewCheckIn;
+using Bug.BetterThanYesterday.Application.CheckIns;
+using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
+using Microsoft.AspNetCore.Mvc;
+using Bug.BetterThanYesterday.Application.CheckIns.Models;
+
+// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+
+namespace Bug.BetterThanYesterday.API.Controllers;
+
+[Route("api/[controller]")]
+[Route("testapi/[controller]")]
+[ApiController]
+public class CheckInsController(
+	IUseCase<AddCheckInCommand> addCheckInUseCase,
+	IUseCase<ListCheckInsByFilterCommand> listCheckInsByFilterUseCase,
+	IUseCase<GetCheckInByIdCommand> getCheckInByIdUseCase,
+	IUseCase<ReviewCheckInCommand> reviewCheckInUseCase,
+	IUseCase<ReplaceCheckInCommand> replaceCheckInUseCase,
+	IUseCase<RemoveReviewCommand> removeReviewUseCase)
+	: ControllerBase
+{
+	[HttpGet("{checkInId}")]
+	public async Task<IActionResult> GetById(Guid checkInId)
+	{
+		var command = new GetCheckInByIdCommand(checkInId);
+		var result = await getCheckInByIdUseCase.HandleAsync(command);
+
+		if (result.IsSuccess())
+			return Ok(result);
+
+		if (result.IsRejected())
+			return StatusCode(result.GetStatusCode(), result);
+
+		return StatusCode(StatusCodes.Status500InternalServerError, result);
+	}
+
+	[HttpGet]
+	public async Task<IActionResult> ListByFilter([FromQuery] ListCheckInsByFilterCommand command)
+	{
+		var result = await listCheckInsByFilterUseCase.HandleAsync(command);
+
+		if (result.IsSuccess())
+			return Ok(result);
+
+		if (result.IsRejected())
+			return StatusCode(result.GetStatusCode(), result);
+
+		return StatusCode(StatusCodes.Status500InternalServerError, result);
+	}
+
+	[HttpPost]
+	public async Task<IActionResult> Add([FromBody] AddCheckInCommand command)
+	{
+		var result = await addCheckInUseCase.HandleAsync(command);
+
+		if (result.IsSuccess())
+		{
+			var data = ((Result<CheckInModel>)result).Data;
+			return Created($"CheckIns/{data.Id}", result);
+		}
+
+		if (result.IsRejected())
+			return StatusCode(result.GetStatusCode(), result);
+
+		return StatusCode(StatusCodes.Status500InternalServerError, result);
+	}
+
+	[HttpPut("{checkInId}")]
+	public async Task<IActionResult> Replace(Guid checkInId, [FromBody] ReplaceCheckInRequest request)
+	{
+		var command = new ReplaceCheckInCommand
+		{
+			CheckInId = checkInId,
+			UserId = request.UserId,
+			Title = request.Title,
+			EvidencePhotoUrl = request.EvidencePhotoUrl
+		};
+
+		var result = await replaceCheckInUseCase.HandleAsync(command);
+
+		if (result.IsSuccess())
+			return Ok(result);
+
+		if (result.IsRejected())
+			return StatusCode(result.GetStatusCode(), result);
+
+		return StatusCode(StatusCodes.Status500InternalServerError, result);
+	}
+
+	[HttpPost("{checkInId}/Reviews")]
+	public async Task<IActionResult> Review(Guid checkInId, [FromBody] ReviewCheckInRequest request)
+	{
+		var command = new ReviewCheckInCommand
+		{
+			CheckInId = checkInId,
+			ReviewerId = request.ReviewerId,
+			Status = request.Status,
+			Date = request.Date
+		};
+
+		var result = await reviewCheckInUseCase.HandleAsync(command);
+
+		if (result.IsSuccess())
+		{
+			var data = ((Result<CheckInModel>)result).Data;
+			return Created($"CheckIns/{data.Id}/Reviews", result);
+		}
+
+		if (result.IsRejected())
+			return StatusCode(result.GetStatusCode(), result);
+
+		return StatusCode(StatusCodes.Status500InternalServerError, result);
+	}
+
+	[HttpDelete("{checkInId}/Reviews/{reviewerId}")]
+	public async Task<IActionResult> RemoveReview(Guid checkInId, Guid reviewerId)
+	{
+		var command = new RemoveReviewCommand
+		{
+			CheckInId = checkInId,
+			ReviewerId = reviewerId
+		};
+
+		var result = await removeReviewUseCase.HandleAsync(command);
+
+		if (result.IsSuccess())
+		{
+			var data = ((Result<CheckInModel>)result).Data;
+			return Ok(result);
+		}
+
+		if (result.IsRejected())
+			return StatusCode(result.GetStatusCode(), result);
+
+		return StatusCode(StatusCodes.Status500InternalServerError, result);
+	}
+}
