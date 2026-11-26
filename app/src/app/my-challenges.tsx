@@ -27,25 +27,32 @@ export default function MyChallengesScreen() {
   const [userId, setUserId] = useState('');
   const [challenges, setChallenges] = useState<ChallengeEnriched[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [editing, setEditing] = useState<ChallengeEnriched | null>(null);
   const [startsAt, setStartsAt] = useState<DateOnly>(getDateOnly());
   const [endsAt, setEndsAt] = useState<DateOnly>(getDateOnly());
 
   const load = useCallback(async () => {
-    const storedUserId = await Memory.get('userId') || '';
-    setUserId(storedUserId);
-    if (!storedUserId) {
-      setChallenges([]);
+    try {
+      const storedUserId = await Memory.get('userId') || '';
+      setUserId(storedUserId);
+      if (!storedUserId) {
+        setChallenges([]);
+        setLoadFailed(false);
+        return;
+      }
+
+      const owned = await challengeRepository.list({ ownerId: storedUserId });
+      setChallenges(owned);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+      toastErrorMessage('Não deu para carregar os seus desafios');
+    } finally {
       setLoading(false);
       setRefreshing(false);
-      return;
     }
-
-    const owned = await challengeRepository.list({ ownerId: storedUserId });
-    setChallenges(owned);
-    setLoading(false);
-    setRefreshing(false);
   }, [challengeRepository]);
 
   React.useEffect(() => {
@@ -124,7 +131,9 @@ export default function MyChallengesScreen() {
         >
           {challenges.length === 0 && (
             <Text style={{ color: getColor('gray-3') }} className="text-base">
-              Você ainda não criou um desafio. A arena está esperando.
+              {loadFailed
+                ? 'Não deu para carregar. Puxe para atualizar.'
+                : 'Você ainda não criou um desafio. A arena está esperando.'}
             </Text>
           )}
           {challenges.map((challenge) => {

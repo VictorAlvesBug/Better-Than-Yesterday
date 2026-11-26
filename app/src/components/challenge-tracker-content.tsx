@@ -21,7 +21,7 @@ import useNavigation from '../hooks/useNavigation';
 import { useRepositories } from '../hooks/useRepositories';
 import {
   DateOnly,
-  formatRelativeDateOnly,
+  formatDateRelativeToToday,
   getDate,
   getDateOnly,
   getDateOnlyWithOffset,
@@ -30,6 +30,7 @@ import {
 } from '../utils/dateUtils';
 import { formatInteger, formatPercentCompact } from '../utils/numberUtils';
 import { duplicateChallengePath } from '../utils/challengeUtils';
+import { toastErrorMessage } from '../utils/toastUtils';
 
 type ChallengeTrackerContentProps = {
   challenge: ChallengeEnriched;
@@ -59,52 +60,62 @@ export default function ChallengeTrackerContent({
   const [currentUserId, setCurrentUserId] = useState('');
   const [isViewer, setIsViewer] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const scrollY = useRef(new Animated.Value(0)).current;
 
   const fetchContentData = useCallback(async () => {
-    const userId = (await Memory.get('userId')) || '';
-    setCurrentUserId(userId);
+    try {
+      const userId = (await Memory.get('userId')) || '';
+      setCurrentUserId(userId);
 
-    if (challenge.status === 'Running') {
-      const challengeCheckins = await checkinRepository.list({ challengeId: challenge.id });
-      setCheckins(challengeCheckins.sort((a, b) => b.date.localeCompare(a.date)));
+      if (challenge.status === 'Running') {
+        const challengeCheckins = await checkinRepository.list({ challengeId: challenge.id });
+        setCheckins(challengeCheckins.sort((a, b) => b.date.localeCompare(a.date)));
 
-      if (!userId) {
-        setRanking(null);
-        setMemberPenalties([]);
-        setIsMemberBlocked(false);
+        if (!userId) {
+          setRanking(null);
+          setMemberPenalties([]);
+          setIsMemberBlocked(false);
+          setLoadError(false);
+          return;
+        }
+
+        const challengeRanking = await rankingRepository.getByChallengeIdAndUserId(challenge.id, userId);
+        setRanking(challengeRanking);
+
+        let memberDetails;
+        try {
+          memberDetails = await challengeRepository.getChallengeMemberDetails(challenge.id, userId);
+        } catch {
+          setIsViewer(true);
+          setIsMemberBlocked(false);
+          setMemberPenalties([]);
+          setLoadError(false);
+          return;
+        }
+
+        setIsViewer(false);
+        setIsMemberBlocked(memberDetails.status === 'Blocked');
+
+        if (memberDetails.status === 'Blocked' || challengeRanking.currentUser.penalty > 0) {
+          const penalties = await penaltyRepository.listByChallengeMember(challenge.id, userId);
+          setMemberPenalties(penalties);
+        } else {
+          setMemberPenalties([]);
+        }
+        setLoadError(false);
         return;
       }
 
-      const challengeRanking = await rankingRepository.getByChallengeIdAndUserId(challenge.id, userId);
-      setRanking(challengeRanking);
-
-      let memberDetails;
-      try {
-        memberDetails = await challengeRepository.getChallengeMemberDetails(challenge.id, userId);
-      } catch {
-        setIsViewer(true);
-        setIsMemberBlocked(false);
-        setMemberPenalties([]);
-        return;
-      }
-
-      setIsViewer(false);
-      setIsMemberBlocked(memberDetails.status === 'Blocked');
-
-      if (memberDetails.status === 'Blocked' || challengeRanking.currentUser.penalty > 0) {
-        const penalties = await penaltyRepository.listByChallengeMember(challenge.id, userId);
-        setMemberPenalties(penalties);
-      } else {
-        setMemberPenalties([]);
-      }
-      return;
+      setCheckins([]);
+      setRanking(null);
+      setMemberPenalties([]);
+      setIsMemberBlocked(false);
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+      toastErrorMessage('Não deu para carregar o desafio');
     }
-
-    setCheckins([]);
-    setRanking(null);
-    setMemberPenalties([]);
-    setIsMemberBlocked(false);
   }, [
     challenge.id,
     challenge.status,
@@ -170,22 +181,30 @@ export default function ChallengeTrackerContent({
               <Image source={{ uri: challenge.coverPhotoUrl }} style={{ width: '100%', height: 160, borderRadius: 16 }} />
             ) : null}
             <Button action={() => navigation.push(duplicateChallengePath(challenge))} type="outline">Repetir desafio</Button>
-            {challenge.status === 'NotStarted' && <NotStartedChallengeView challenge={challenge} />}
-            {challenge.status === 'Running' && (
-              <RunningChallengeView
-                challenge={challenge}
-                ranking={ranking}
-                checkins={checkins}
-                memberPenalties={memberPenalties}
-                isMemberBlocked={isMemberBlocked}
-                readOnly={isViewer}
-                onUpdateCheckIn={handleUpdateCheckIn}
-              />
+            {loadError ? (
+              <Text style={{ color: getColor('gray-3') }} className="text-base">
+                Não deu para carregar. Puxe para atualizar.
+              </Text>
+            ) : (
+              <>
+                {challenge.status === 'NotStarted' && <NotStartedChallengeView challenge={challenge} />}
+                {challenge.status === 'Running' && (
+                  <RunningChallengeView
+                    challenge={challenge}
+                    ranking={ranking}
+                    checkins={checkins}
+                    memberPenalties={memberPenalties}
+                    isMemberBlocked={isMemberBlocked}
+                    readOnly={isViewer}
+                    onUpdateCheckIn={handleUpdateCheckIn}
+                  />
+                )}
+                {challenge.status === 'Finished' && (
+                  <FinishedChallengeView challengeId={challenge.id} refreshKey={refreshKey} />
+                )}
+                {challenge.status === 'Cancelled' && <CancelledChallengeView />}
+              </>
             )}
-            {challenge.status === 'Finished' && (
-              <FinishedChallengeView challengeId={challenge.id} refreshKey={refreshKey} />
-            )}
-            {challenge.status === 'Cancelled' && <CancelledChallengeView />}
           </View>
         </Animated.ScrollView>
 
@@ -219,7 +238,7 @@ function NotStartedChallengeView({ challenge }: { challenge: ChallengeEnriched }
         Esquenta o motor!
       </Text>
       <Text style={{ color: getColor('gray-3') }} className="text-base">
-        O desafio começa {formatRelativeDateOnly(challenge.startsAt).toLowerCase()} ({getDateToFront(challenge.startsAt)})
+        O desafio começa {formatDateRelativeToToday(challenge.startsAt).toLowerCase()} ({getDateToFront(challenge.startsAt)})
       </Text>
       {lacksQuorum && startsTomorrow && (
         <Text style={{ color: getColor('dark-orange') }} className="text-sm">

@@ -39,6 +39,9 @@ export const isSuccessfulStatusCode = (statusCode: number) =>
   statusCode >= 200 && statusCode <= 299;
 
 const API_DEBUG = process.env.EXPO_PUBLIC_API_DEBUG === 'true';
+const API_TIMEOUT_MS = 8000;
+
+const api = axios.create({ timeout: API_TIMEOUT_MS });
 
 function logApi(direction: string, url: string, payload?: unknown) {
   if (!API_DEBUG)
@@ -96,7 +99,7 @@ function buildQueryString(params: Record<string, string | undefined>): string {
 async function getData<T>(url: string): Promise<T> {
   try {
     logApi('→ GET', url);
-    const response = await axios.get<ApiResponse<T>>(url);
+    const response = await api.get<ApiResponse<T>>(url);
     if (isSuccessfulStatusCode(response.status)) {
       logApi('✓ GET', url, response.data.data);
       return response.data.data;
@@ -116,7 +119,7 @@ async function getListData<T>(url: string): Promise<T[]> {
 async function postData<TBody, TResult>(url: string, body?: TBody): Promise<TResult> {
   try {
     logApi('→ POST', url, body);
-    const response = await axios.post<ApiResponse<TResult>>(url, body);
+    const response = await api.post<ApiResponse<TResult>>(url, body);
     if (isSuccessfulStatusCode(response.status)) {
       logApi('✓ POST', url, response.data.data);
       return response.data.data;
@@ -132,7 +135,7 @@ async function postData<TBody, TResult>(url: string, body?: TBody): Promise<TRes
 async function putData<TBody, TResult>(url: string, body?: TBody): Promise<TResult> {
   try {
     logApi('→ PUT', url, body);
-    const response = await axios.put<ApiResponse<TResult>>(url, body);
+    const response = await api.put<ApiResponse<TResult>>(url, body);
     if (isSuccessfulStatusCode(response.status)) {
       logApi('✓ PUT', url, response.data.data);
       return response.data.data;
@@ -148,7 +151,7 @@ async function putData<TBody, TResult>(url: string, body?: TBody): Promise<TResu
 async function deleteRequest(url: string): Promise<void> {
   try {
     logApi('→ DELETE', url);
-    const response = await axios.delete(url);
+    const response = await api.delete(url);
     if (isSuccessfulStatusCode(response.status)) {
       logApi('✓ DELETE', url);
       return;
@@ -164,7 +167,7 @@ async function deleteRequest(url: string): Promise<void> {
 async function deleteData<T>(url: string): Promise<T> {
   try {
     logApi('→ DELETE', url);
-    const response = await axios.delete<ApiResponse<T>>(url);
+    const response = await api.delete<ApiResponse<T>>(url);
     if (isSuccessfulStatusCode(response.status)) {
       logApi('✓ DELETE', url, response.data.data);
       return response.data.data;

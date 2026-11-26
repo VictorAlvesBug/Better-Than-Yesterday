@@ -43,6 +43,7 @@ export default function CheckinWithReviewsCard({ checkin, onUpdate, readOnly = f
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [pendingHintOpen, setPendingHintOpen] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [hintAnchor, setHintAnchor] = useState({ x: 0, y: 0, height: 0 });
   const pendingBadgeRef = useRef<View>(null);
 
@@ -77,26 +78,24 @@ export default function CheckinWithReviewsCard({ checkin, onUpdate, readOnly = f
 
   const checkinRepository = useMemo(() => createCheckinRepository(), []);
 
-  const reviewAsValidated = async () => {
-    const review: CheckinReview = {
-      reviewerId: userId,
-      status: 'Validated',
-    };
+  const submitReview = async (status: 'Validated' | 'Rejected') => {
+    if (reviewing || !userId)
+      return;
 
-    const checkinUpdated = await checkinRepository.saveReview(id, review);
-    setUserReview(review);
-    onUpdate(checkinUpdated);
-  };
-
-  const reviewAsRejected = async () => {
-    const review: CheckinReview = {
-      reviewerId: userId,
-      status: 'Rejected',
-    };
-
-    const checkinUpdated = await checkinRepository.saveReview(id, review);
-    setUserReview(review);
-    onUpdate(checkinUpdated);
+    setReviewing(true);
+    try {
+      const review: CheckinReview = {
+        reviewerId: userId,
+        status,
+      };
+      const checkinUpdated = await checkinRepository.saveReview(id, review);
+      setUserReview(review);
+      onUpdate(checkinUpdated);
+    } catch {
+      toastErrorMessage('Não deu para enviar a avaliação');
+    } finally {
+      setReviewing(false);
+    }
   };
 
   return (
@@ -207,7 +206,7 @@ export default function CheckinWithReviewsCard({ checkin, onUpdate, readOnly = f
 
       {reviews.length > 0 && renderReviews(reviews)}
 
-      {status === 'Pending' && userId !== checkinUserId && !readOnly && renderReviewSection(userReview, reviewAsValidated, reviewAsRejected)}
+      {status === 'Pending' && userId !== checkinUserId && !readOnly && renderReviewSection(userReview, reviewing, submitReview)}
     </View>
   );
 }
@@ -272,8 +271,8 @@ function renderReviews(reviews: CheckinReview[]) {
 
 function renderReviewSection(
   userReview: CheckinReview | undefined,
-  reviewAsValidated: () => Promise<void>,
-  reviewAsRejected: () => Promise<void>,
+  reviewing: boolean,
+  submitReview: (status: 'Validated' | 'Rejected') => Promise<void>,
 ) {
   if (userReview !== undefined) {
     const isValidated = userReview.status === 'Validated';
@@ -299,8 +298,9 @@ function renderReviewSection(
     <View className="flex flex-row items-center justify-between w-full gap-2 px-4">
       <Pressable
         style={{ backgroundColor: getColor("light-success") }}
-        onPress={reviewAsValidated}
-        className="flex-1 py-2 rounded-xl">
+        onPress={() => submitReview('Validated')}
+        disabled={reviewing}
+        className={`flex-1 py-2 rounded-xl ${reviewing ? 'opacity-40' : ''}`}>
         <View className="flex flex-row items-center justify-center w-full gap-2">
           <Icon type="font-awesome-5" name="check-circle" size={14} color={"success"} />
           <Text style={{ color: getColor("success") }} className="font-bold">Validar</Text>
@@ -308,8 +308,9 @@ function renderReviewSection(
       </Pressable>
       <Pressable
         style={{ backgroundColor: getColor("light-danger") }}
-        onPress={reviewAsRejected}
-        className="flex-1 px-4 py-2 rounded-xl">
+        onPress={() => submitReview('Rejected')}
+        disabled={reviewing}
+        className={`flex-1 px-4 py-2 rounded-xl ${reviewing ? 'opacity-40' : ''}`}>
         <View className="flex flex-row items-center justify-center w-full gap-2">
           <Icon type="font-awesome-6" name="flag" size={14} color={"danger"} />
           <Text style={{ color: getColor("danger") }} className="font-bold">Rejeitar</Text>

@@ -21,6 +21,7 @@ import { useAuth } from '../context/auth';
 import useNavigation from '../hooks/useNavigation';
 import { useRepositories } from '../hooks/useRepositories';
 import { formatInteger, formatMoney } from '../utils/numberUtils';
+import { toastErrorMessage } from '../utils/toastUtils';
 import GradientView from './gradient-view';
 import Icon from './icon';
 
@@ -123,15 +124,18 @@ export default function SideDrawer({ isOpen, onClose }: SideDrawerProps) {
       return;
 
     const fetchUser = async () => {
-      const userId = await Memory.get('userId') || '';
-      const dbUser = await userRepository.getById(userId);
+      try {
+        const userId = await Memory.get('userId') || '';
+        if (!userId) {
+          navigation.replace('/login');
+          return;
+        }
 
-      if (!userId || !dbUser) {
-        navigation.replace('/login');
-        return;
+        const dbUser = await userRepository.getById(userId);
+        setUser(dbUser);
+      } catch {
+        toastErrorMessage('Não deu para carregar o seu perfil');
       }
-
-      setUser(dbUser);
     };
 
     fetchUser();
@@ -144,22 +148,26 @@ export default function SideDrawer({ isOpen, onClose }: SideDrawerProps) {
     setLoading(true);
 
     const fetchChallenges = async () => {
-      const userChallenges = await challengeRepository.listByUserId(user.id);
-      setChallenges(userChallenges);
+      try {
+        const userChallenges = await challengeRepository.listByUserId(user.id);
+        setChallenges(userChallenges);
 
-      const challengeId = await Memory.get('challengeId');
-      if (challengeId) {
-        try {
-          const ranking = await rankingRepository.getByChallengeIdAndUserId(challengeId, user.id);
-          setRankingPosition(ranking.currentUser.position);
-        } catch {
+        const challengeId = await Memory.get('challengeId');
+        if (challengeId) {
+          try {
+            const ranking = await rankingRepository.getByChallengeIdAndUserId(challengeId, user.id);
+            setRankingPosition(ranking.currentUser.position);
+          } catch {
+            setRankingPosition(null);
+          }
+        } else {
           setRankingPosition(null);
         }
-      } else {
-        setRankingPosition(null);
+      } catch {
+        toastErrorMessage('Não deu para carregar os seus desafios');
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     };
 
     fetchChallenges();

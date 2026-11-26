@@ -2,8 +2,9 @@ import Memory from '@/src/api/memory';
 import createChallengeRepository from '@/src/api/challengeRepository';
 import createUserRepository from '@/src/api/userRepository';
 import { getColor } from '@/types/color.type';
-import React, { useEffect, useMemo } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
+import NotFoundState from '../components/not-found-state';
 import { useAuth } from '../context/auth';
 import CreateUserScreen from './create-user';
 import LoginScreen from './login';
@@ -11,74 +12,90 @@ import ManageChallengesScreen from './manage-challenges';
 import NotFoundScreen from './not-found';
 import ChallengeTrackerScreen from './challenge-tracker';
 
-type RedirectionScreen = 'loading' | 'not-found' | 'login' | 'create-user' | 'challenge-tracker' | 'manage-challenges';
+type RedirectionScreen = 'loading' | 'error' | 'not-found' | 'login' | 'create-user' | 'challenge-tracker' | 'manage-challenges';
 
 export default function HomeScreen() {
-    const { isSignedIn, authUser } = useAuth();
-    const [redirectionScreen, setRedirectionScreen] = React.useState<RedirectionScreen>('loading');
+    const { isReady, isSignedIn, authUser } = useAuth();
+    const [redirectionScreen, setRedirectionScreen] = useState<RedirectionScreen>('loading');
+    const [attempt, setAttempt] = useState(0);
     const userRepository = useMemo(() => createUserRepository(), []);
     const challengeRepository = useMemo(() => createChallengeRepository(), []);
 
     useEffect(() => {
-        // #region agent log
-        fetch('http://127.0.0.1:7592/ingest/3ca86e35-fb03-43a9-869d-50a6c2ae00ee',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f797c0'},body:JSON.stringify({sessionId:'f797c0',runId:'pre',hypothesisId:'C',location:'home.tsx:effect',message:'home effect ran',data:{isSignedIn,hasAuthUser:Boolean(authUser),redirectionScreen},timestamp:Date.now()})}).catch(()=>{});
-        console.log('[debug-f797c0]', JSON.stringify({hypothesisId:'C',message:'home effect ran',isSignedIn,hasAuthUser:Boolean(authUser),redirectionScreen}));
-        // #endregion
-        if (!isSignedIn || !authUser)
+        if (!isReady)
             return;
 
+        if (!isSignedIn || !authUser) {
+            setRedirectionScreen('login');
+            return;
+        }
+
+        let cancelled = false;
+
         const fetchData = async () => {
-            const dbUser = await userRepository.get({ email: authUser.email }).catch(() => {
-                setRedirectionScreen('create-user');
-                return;
-            });
+            setRedirectionScreen('loading');
 
-            if (!dbUser) {
-                setRedirectionScreen('create-user');
-                return;
+            try {
+                const users = await userRepository.list({ email: authUser.email });
+                if (cancelled)
+                    return;
+
+                const dbUser = users[0];
+                if (!dbUser) {
+                    setRedirectionScreen('create-user');
+                    return;
+                }
+
+                await Memory.set('userId', dbUser.id);
+                const lastAccessedChallengeId = await Memory.get('challengeId');
+                if (lastAccessedChallengeId) {
+                    if (!cancelled)
+                        setRedirectionScreen('challenge-tracker');
+                    return;
+                }
+
+                const challenges = await challengeRepository.listByUserId(dbUser.id);
+                if (cancelled)
+                    return;
+
+                if (challenges.length === 0) {
+                    setRedirectionScreen('manage-challenges');
+                    return;
+                }
+
+                await Memory.set('challengeId', challenges[0].id);
+
+                if (!cancelled)
+                    setRedirectionScreen('challenge-tracker');
+            } catch {
+                if (!cancelled)
+                    setRedirectionScreen('error');
             }
-
-            await Memory.set('userId', dbUser.id);
-
-            const challenges = await challengeRepository.listByUserId(dbUser.id);
-            const lastAccessedChallengeId = await Memory.get('challengeId');
-
-            if (challenges.length === 0) {
-                setRedirectionScreen('manage-challenges');
-                return;
-            }
-
-            if (challenges.some(challenge => challenge.id === lastAccessedChallengeId)) {
-                setRedirectionScreen('challenge-tracker');
-                return;
-            }
-
-            await Memory.set('challengeId', challenges[0].id);
-            setRedirectionScreen('challenge-tracker');
         };
 
         fetchData();
-    }, []);
 
-    setTimeout(() => {
-        setRedirectionScreen(prev => {
-            const next = prev === 'loading' ? (isSignedIn ? 'not-found' : 'login') : prev;
-            if (prev === 'loading') {
-                // #region agent log
-                fetch('http://127.0.0.1:7592/ingest/3ca86e35-fb03-43a9-869d-50a6c2ae00ee',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f797c0'},body:JSON.stringify({sessionId:'f797c0',runId:'pre',hypothesisId:'C',location:'home.tsx:timeout',message:'loading timeout chose screen',data:{isSignedIn,prev,next},timestamp:Date.now()})}).catch(()=>{});
-                console.log('[debug-f797c0]', JSON.stringify({hypothesisId:'C',message:'loading timeout chose screen',isSignedIn,prev,next}));
-                // #endregion
-            }
-            return next;
-        });
-    }, 2000)
-
-    console.log({ redirectionScreen });
+        return () => {
+            cancelled = true;
+        };
+    }, [isReady, isSignedIn, authUser, attempt, userRepository, challengeRepository]);
 
     switch (redirectionScreen) {
         case 'loading':
-            return <View className="flex flex-row items-center justify-center h-full">
+            return <View className="items-center justify-center flex-1" style={{ backgroundColor: getColor('gray-e') }}>
                 <ActivityIndicator size="large" color={getColor("gray-6")} />
+                {isSignedIn ? (
+                    <Text style={{ color: getColor('gray-6') }} className="mt-2 text-sm">Abrindo a arena...</Text>
+                ) : null}
+            </View>
+        case 'error':
+            return <View className="flex-1 bg-white">
+                <NotFoundState
+                    title="Não deu para entrar"
+                    description="A conexão falhou. Tenta de novo."
+                    primaryLabel="Tentar de novo"
+                    onPrimary={() => setAttempt(current => current + 1)}
+                />
             </View>
         case 'login':
             return <LoginScreen />;

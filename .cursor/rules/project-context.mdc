@@ -19,6 +19,16 @@ Plataforma para acompanhar hábitos em desafios coletivos: cada membro faz check
 
 Textos exibidos ao usuário ficam em português (pt-BR). Código, nomes e commits seguem o idioma do código ao redor.
 
+## Proposta do produto
+
+O app deve ser fácil, intuitivo e prazeroso. Cada check-in deve gerar sensação de recompensa e motivação.
+
+- Check-in em no máximo 2 toques além da câmera.
+- Todo sucesso tem feedback visual e háptico.
+- Textos positivos em pt-BR, nunca punitivos.
+- Toda tela tem estado de carregando, vazio e erro com ação.
+- Preferir celebrar progresso (streak, posição, marcos) a destacar falhas.
+
 ## Comportamento
 
 - Seja direto. Nada de explicações longas sem pedido.

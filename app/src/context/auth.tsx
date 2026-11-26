@@ -8,6 +8,7 @@ import useNavigation from "../hooks/useNavigation";
 import { toastErrorMessage, toastInfoMessage } from "../utils/toastUtils";
 
 const AuthContext = React.createContext({
+  isReady: false,
   isSignedIn: false,
   signIn: () => { },
   signOut: () => { },
@@ -19,10 +20,12 @@ const AuthContext = React.createContext({
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const navigation = useNavigation();  
 
+  const [isReady, setIsReady] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const [isSignedIn, setIsSignedIn] = React.useState<boolean>(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [authUser, setAuthUser] = React.useState<AuthUser | null>(null);
+  const ignoreRestore = React.useRef(false);
 
   React.useEffect(() => {
     GoogleSignin.configure({
@@ -30,14 +33,24 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       profileImageSize: 150,
     })
 
+    let active = true;
+
     Memory.get("google_user")
-      .then(authUser => {
-        if (authUser) {
-          setAuthUser(authUser);
-          setIsSignedIn(true);
-        }
+      .then(storedUser => {
+        if (!active || ignoreRestore.current || !storedUser)
+          return;
+
+        setAuthUser(storedUser);
+        setIsSignedIn(true);
+      })
+      .finally(() => {
+        if (active)
+          setIsReady(true);
       });
 
+    return () => {
+      active = false;
+    };
   }, []);
 
   const signIn = async () => {
@@ -47,17 +60,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       await GoogleSignin.hasPlayServices();
       const response = await GoogleSignin.signIn();
       const success = isSuccessResponse(response);
-      const hasIdToken = success ? Boolean(response.data.idToken) : false;
-      const hasUser = success ? Boolean(response.data.user) : false;
-      // #region agent log
-      fetch('http://127.0.0.1:7592/ingest/3ca86e35-fb03-43a9-869d-50a6c2ae00ee',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f797c0'},body:JSON.stringify({sessionId:'f797c0',runId:'pre',hypothesisId:'A-B',location:'auth.tsx:signIn',message:'google sign-in returned',data:{success,type:response.type,hasIdToken,hasUser},timestamp:Date.now()})}).catch(()=>{});
-      console.log('[debug-f797c0]', JSON.stringify({hypothesisId:'A-B',message:'google sign-in returned',success,type:response.type,hasIdToken,hasUser}));
-      // #endregion
       if (success) {
         const { idToken, user } = response.data;
-        idToken && Memory.set("google_idToken", idToken);
+        ignoreRestore.current = true;
+        if (idToken)
+          await Memory.set("google_idToken", idToken);
         setAuthUser(user);
-        Memory.set("google_user", user);
+        await Memory.set("google_user", user);
         setIsSignedIn(true);
         navigation.replace('/home');
       }
@@ -67,12 +76,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       setIsLoading(false);
     } catch (error) {
-      // #region agent log
-      const code = isErrorWithCode(error) ? error.code : null;
-      const message = error instanceof Error ? error.message : String(error);
-      fetch('http://127.0.0.1:7592/ingest/3ca86e35-fb03-43a9-869d-50a6c2ae00ee',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f797c0'},body:JSON.stringify({sessionId:'f797c0',runId:'post-fix',hypothesisId:'A',location:'auth.tsx:signIn:catch',message:'google sign-in threw',data:{code,message},timestamp:Date.now()})}).catch(()=>{});
-      console.log('[debug-f797c0]', JSON.stringify({runId:'post-fix',hypothesisId:'A',message:'google sign-in threw',code,errorMessage:message}));
-      // #endregion
       if (isErrorWithCode(error)) {
         switch (error.code) {
           case statusCodes.IN_PROGRESS:
@@ -97,20 +100,29 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
 
   const signOut = async () => {
+    ignoreRestore.current = true;
+
     try {
       await GoogleSignin.signOut();
-      setIsSignedIn(false);
-      navigation.replace('/login');
     }
     catch (error) {
       toastErrorMessage(String(error));
     }
+
+    await Memory.remove('google_idToken');
+    await Memory.remove('google_user');
+    await Memory.remove('userId');
+    await Memory.remove('challengeId');
+    setAuthUser(null);
+    setIsSignedIn(false);
+    navigation.replace('/login');
   }
 
   return (
     <AuthContext.Provider
       value={{
         authUser,
+        isReady,
         isSignedIn,
         signIn,
         signOut,

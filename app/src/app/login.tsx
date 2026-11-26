@@ -1,4 +1,3 @@
-import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import GradientView from '../components/gradient-view';
 import Icon from '../components/icon';
@@ -7,21 +6,11 @@ import { formatIntegerCompact, formatMoneyCompact } from '../utils/numberUtils';
 
 export default function LoginScreen() {
   const { errorMessage, isLoading, signIn } = useAuth();
-  const loggedLayout = React.useRef(false);
 
   return (
     <GradientView
       gradientFlowDirection="top-to-bottom"
       className="flex items-center justify-center flex-1"
-      onLayout={(event) => {
-        if (loggedLayout.current) return;
-        loggedLayout.current = true;
-        const { width, height } = event.nativeEvent.layout;
-        // #region agent log
-        fetch('http://127.0.0.1:7592/ingest/3ca86e35-fb03-43a9-869d-50a6c2ae00ee',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'f797c0'},body:JSON.stringify({sessionId:'f797c0',runId:'post-fix',hypothesisId:'D',location:'login.tsx:onLayout',message:'login root layout',data:{width,height},timestamp:Date.now()})}).catch(()=>{});
-        console.log('[debug-f797c0]', JSON.stringify({runId:'post-fix',hypothesisId:'D',message:'login root layout',width,height}));
-        // #endregion
-      }}
     >
       <View className="flex items-center justify-center flex-1 w-[90%] max-w-[450px]">
         <Image

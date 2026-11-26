@@ -41,8 +41,6 @@ export default function Ranking({ challengeId, userId: userIdProp, refreshKey = 
       fetchRanking();
   }, [challengeId, userIdProp, refreshKey, rankingRepository]);
 
-  console.log('test1');
-
   if (loading) {
     return (
       <View className="flex flex-row items-center justify-center w-full py-8">
@@ -50,8 +48,6 @@ export default function Ranking({ challengeId, userId: userIdProp, refreshKey = 
       </View>
     );
   }
-  console.log('test2');
-
   if (!ranking || ranking.items.length === 0) {
     return (
       <View className="flex flex-row items-center justify-center gap-4">
@@ -61,8 +57,6 @@ export default function Ranking({ challengeId, userId: userIdProp, refreshKey = 
       </View>
     );
   }
-  console.log('test3');
-
   return (
     <View className="flex flex-col w-full gap-2">
       {ranking.items.map((item) => (

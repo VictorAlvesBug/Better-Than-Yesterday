@@ -1,6 +1,8 @@
 # Better Than Yesterday
 
-App para acompanhar hábitos e metas. Este repositório reúne os dois projetos:
+App para desafios coletivos de hábitos: o check-in do dia é rápido, claro e dá uma sensação de recompensa. Cada membro registra o dia com foto, o grupo avalia, falta vira folga ou multa, e as multas pagas são rateadas no fim.
+
+Este repositório reúne os dois projetos:
 
 | Pasta | Projeto |
 |-------|---------|

@@ -54,6 +54,13 @@
           "style": "light"
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "O app usa a câmera para registrar o check-in do dia.",
+          "microphonePermission": false
+        }
+      ],
       "expo-font",
       "expo-image",
       "expo-status-bar"

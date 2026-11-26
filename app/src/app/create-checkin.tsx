@@ -2,10 +2,12 @@ import { CreateCheckin, createCheckinSchema } from '@/types/checkin.type';
 import { getColor } from '@/types/color.type';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Image,
+  Linking,
   Text,
   View,
 } from 'react-native';
@@ -57,16 +59,36 @@ export default function CreateCheckinScreen() {
   const challengeRepository = useMemo(() => createChallengeRepository(), []);
   const checkinRepository = useMemo(() => createCheckinRepository(), []);
   const s3Repository = createS3Repository();
+  const askedCamera = useRef(false);
 
-  const openCamera = async (): Promise<string> => {
+  const openCamera = async (): Promise<string | null> => {
+    const current = await ImagePicker.getCameraPermissionsAsync();
+    const permission = current.granted
+      ? current
+      : await ImagePicker.requestCameraPermissionsAsync();
+
+    if (!permission.granted) {
+      Alert.alert(
+        'Câmera',
+        'A câmera precisa da sua permissão para o check-in.',
+        permission.canAskAgain
+          ? [{ text: 'Ok' }]
+          : [
+            { text: 'Agora não', style: 'cancel' },
+            { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
+          ],
+      );
+      return null;
+    }
+
     const result = await ImagePicker.launchCameraAsync({
       cameraType: ImagePicker.CameraType.back,
       mediaTypes: ['images'],
       quality: 1,
     });
 
-    if (result.canceled)
-      throw new Error('Nenhuma foto capturada');
+    if (result.canceled || !result.assets[0])
+      return null;
 
     return result.assets[0].uri;
   };
@@ -74,18 +96,21 @@ export default function CreateCheckinScreen() {
   const handleOpenCamera = async () => {
     try {
       const uri = await openCamera();
-      setLocalPhotoUri(uri);
+      if (uri)
+        setLocalPhotoUri(uri);
     } catch (err) {
       console.error(err);
-      if (err instanceof Error) {
-        toastErrorMessage(err.message);
-        if (!localPhotoUri)
-          navigation.back();
-      } else {
-        toastErrorMessage('A câmera não entrou em campo');
-      }
+      toastErrorMessage('A câmera não entrou em campo');
     }
   };
+
+  useEffect(() => {
+    if (loading || missing || replacingCheckInId || askedCamera.current)
+      return;
+
+    askedCamera.current = true;
+    handleOpenCamera();
+  }, [loading, missing, replacingCheckInId]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -125,42 +150,47 @@ export default function CreateCheckinScreen() {
         return;
       }
 
-      const challengeMembers = await challengeRepository.getChallengeMemberDetails(challengeId, userId);
+      try {
+        const challengeMembers = await challengeRepository.getChallengeMemberDetails(challengeId, userId);
 
-      if (!challengeMembers) {
-        toastErrorMessage('Você não está nessa partida');
+        if (!challengeMembers) {
+          toastErrorMessage('Você não está nessa partida');
+          navigation.back();
+          return;
+        }
+
+        if (challengeMembers.status === 'Blocked') {
+          toastErrorMessage('Você está no banco. Quita a multa para voltar ao jogo');
+          navigation.back();
+          return;
+        }
+
+        setChallengeStartsAt(challenge.startsAt);
+
+        const mine = await checkinRepository.list({ challengeId, userId });
+        const todayDate = getDateOnly();
+        const yesterdayDate = getDateOnlyWithOffset(-1);
+        const hasToday = mine.some((item) => getDateOnly(item.date) === todayDate);
+        const hasYesterday = mine.some((item) => getDateOnly(item.date) === yesterdayDate);
+        setTakenToday(hasToday);
+        setTakenYesterday(hasYesterday);
+        const yesterdayAllowed = yesterdayDate >= challenge.startsAt;
+        if (!hasToday)
+          setSelectedDate(todayDate);
+        else if (yesterdayAllowed && !hasYesterday)
+          setSelectedDate(yesterdayDate);
+
+        setCheckin({
+          ...checkin,
+          userId,
+          challengeId,
+        });
+      } catch {
+        toastErrorMessage('Não deu para abrir o check-in');
         navigation.back();
-        return;
+      } finally {
+        setLoading(false);
       }
-
-      if (challengeMembers.status === 'Blocked') {
-        toastErrorMessage('Você está no banco. Quita a multa para voltar ao jogo');
-        navigation.back();
-        return;
-      }
-
-      setChallengeStartsAt(challenge.startsAt);
-
-      const mine = await checkinRepository.list({ challengeId, userId });
-      const todayDate = getDateOnly();
-      const yesterdayDate = getDateOnlyWithOffset(-1);
-      const hasToday = mine.some((item) => getDateOnly(item.date) === todayDate);
-      const hasYesterday = mine.some((item) => getDateOnly(item.date) === yesterdayDate);
-      setTakenToday(hasToday);
-      setTakenYesterday(hasYesterday);
-      const yesterdayAllowed = yesterdayDate >= challenge.startsAt;
-      if (!hasToday)
-        setSelectedDate(todayDate);
-      else if (yesterdayAllowed && !hasYesterday)
-        setSelectedDate(yesterdayDate);
-
-      setCheckin({
-        ...checkin,
-        userId,
-        challengeId,
-      });
-
-      setLoading(false);
     };
 
     if (loading)
@@ -168,7 +198,11 @@ export default function CreateCheckinScreen() {
   }, []);
 
   if (loading)
-    return <ActivityIndicator size="large" color={getColor('gray-6')} />;
+    return (
+      <View className="items-center justify-center flex-1" style={{ backgroundColor: getColor('gray-e') }}>
+        <ActivityIndicator size="large" color={getColor('gray-6')} />
+      </View>
+    );
 
   if (missing === 'checkin') {
     return (
