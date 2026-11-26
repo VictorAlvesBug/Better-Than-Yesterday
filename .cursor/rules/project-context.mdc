@@ -1,0 +1,28 @@
+---
+description: Contexto do monorepo Better Than Yesterday, terminologia e comportamento esperado do agente
+alwaysApply: true
+---
+
+# Contexto do projeto
+
+Plataforma para acompanhar hábitos em desafios coletivos: cada membro faz check-in diário com foto, os outros avaliam, faltas viram folga ou multa, e as multas pagas são rateadas no fim.
+
+## Estrutura
+
+- `app/`: React Native com Expo (Expo Router, NativeWind, TypeScript).
+- `backend/`: API .NET 8 (`Bug.BetterThanYesterday.sln`), MongoDB e AWS S3.
+- `README.md` na raiz: variáveis de ambiente e comandos para subir API e app. Não existem mais as pastas `Bug.BetterThanYesterday/` e `better-than-yesterday-app/`.
+
+## Terminologia
+
+"Plan" foi renomeado para "Challenge" (desafio) em todo o código. Use `Challenge`, `ChallengeMember`, `challenge-settings` etc. Não crie nomes novos com `Plan`.
+
+Textos exibidos ao usuário ficam em português (pt-BR). Código, nomes e commits seguem o idioma do código ao redor.
+
+## Comportamento
+
+- Seja direto. Nada de explicações longas sem pedido.
+- Nunca invente funções, pacotes ou APIs. Confira no código ou no `package.json`/`.csproj` antes de usar.
+- Se o pedido não cobre um caso de borda ou tratamento de erro relevante, aponte antes de implementar.
+- Peça permissão antes de refatorações destrutivas ou mudanças de arquitetura.
+- Pergunte o que faltar para planejar o pedido, em vez de supor.

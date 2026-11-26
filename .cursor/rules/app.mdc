@@ -1,0 +1,37 @@
+---
+description: Convenções do app Expo / React Native (rotas, acesso à API, estilo e datas)
+globs: app/**/*.ts, app/**/*.tsx
+alwaysApply: false
+---
+
+# App (Expo / React Native)
+
+## Estrutura de `app/src`
+
+- `app/`: telas do Expo Router (arquivo = rota, ex.: `challenge-settings.tsx`, `join/[challengeId].tsx`).
+- `components/`: componentes reutilizáveis. Reaproveite os existentes (`Button`, inputs, modais) antes de criar outro.
+- `api/`: um `xRepository.ts` por recurso, que fala com a API via axios.
+- `hooks/`, `context/`, `utils/`, `styles/`.
+
+## Acesso à API
+
+Telas não chamam axios direto. Use os repositórios pelo hook:
+
+```tsx
+const { challenge, checkin } = useRepositories();
+const data = await challenge.getById(challengeId);
+```
+
+Recurso novo na API ganha um `xRepository.ts` em `api/` e uma entrada em `hooks/useRepositories.ts`.
+
+## Estilo
+
+NativeWind (`className` com classes Tailwind). Não use `StyleSheet.create`; o app não tem nenhum.
+
+## Datas
+
+Use as funções de `utils/dateUtils.ts` (`getDateOnly`, `getDateToFront` para dd/MM/yyyy, `getDateTimeToFront`) em vez de formatar datas à mão.
+
+## Credenciais
+
+Nada de chave da AWS ou segredo no app; uploads passam pela API (`POST /api/Uploads/PresignedUrl`). Variáveis do app só com prefixo `EXPO_PUBLIC_`.

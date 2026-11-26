@@ -1,0 +1,39 @@
+---
+description: Regras de negócio dos desafios (check-in, avaliação, folga, multa, membros, livro-caixa, rateio e Pix). Use ao mexer nesses fluxos no app ou no backend.
+alwaysApply: false
+---
+
+# Regras de negócio
+
+Se o código divergir daqui, o código vale; aponte a divergência em vez de "corrigir" sozinho.
+
+## Check-in e avaliação
+
+- Só membro ativo de desafio em andamento faz check-in. Membro bloqueado por multa pendente não faz.
+- A data é hoje ou ontem (dia de calendário, `DateOnly`); a tela oferece os botões Hoje e Ontem.
+- O prazo de avaliação (`ReviewClosesAt`) nasce no check-in e não se move.
+- Substituir check-in: uma vez (`IsReplacement`), com pelo menos 4 horas de prazo restantes. Edita o mesmo check-in e desativa as reviews anteriores.
+
+## Fechamento do dia
+
+- O dia D fecha no começo de D+2 e só sem avaliação aberta. Rejeição sem substituição vira falta.
+- A falta vira folga se couber na janela de 7 dias; o excedente vira multa.
+
+## Membros e período
+
+- O desafio só começa com pelo menos dois membros.
+- Antes do início, o dono pode adiar, editar datas, cancelar, apagar ou duplicar.
+- Em andamento, o membro pode sair; se restar um, o desafio é cancelado. No app, o dono não bloqueia nem expulsa ninguém; os endpoints de bloqueio da API servem ao fluxo de multa.
+- Denúncia de check-in: qualquer membro pode fazer; só o admin da plataforma e o dono do desafio veem.
+
+## Dinheiro
+
+- Cada pagamento de multa entra no livro-caixa (valor, quem, quando, desafio e dia).
+- Multa não paga no fim deixa de ser devida e marca o membro como inadimplente (`IsDelinquent`).
+- Rateio no fim (`SettlementCalculator`): pote = multas pagas; sai a taxa de 10%; o resto é dividido pelos check-ins aprovados de quem terminou. Quem saiu não recebe, mas a multa que pagou fica no pote.
+- Cancelamento devolve a cada pessoa exatamente o que ela pagou.
+- Pix de entrada confirma a multa por callback; Pix de saída paga rateio e devoluções.
+
+## Ainda não implementado (depois do lançamento)
+
+Comparação coletiva (dispensar a taxa se alguém que terminou receber menos que o próprio compromisso), nota do usuário (compromisso financeiro = multas pagas ÷ multas devidas; compromisso no desafio = dias cumpridos ÷ dias totais), nota de corte, strikes, código de convite, tipos privado/não listado/público e árvore de hábitos. Esboço dos cálculos em `_auxiliares/rascunhos/` (fora do Git).

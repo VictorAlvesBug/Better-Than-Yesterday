@@ -1,0 +1,36 @@
+---
+description: Convenções da API .NET 8 (camadas, casos de uso, mensagens e testes)
+globs: backend/**/*.cs
+alwaysApply: false
+---
+
+# Backend (.NET 8)
+
+## Camadas
+
+- `Domain`: entidades, value objects, interfaces de repositório e `Strings/Messages.cs`.
+- `Application`: um caso de uso por pasta (`CheckIns/AddCheckIn/`), com `XCommand` e `XUseCase`. Mappers são escritos à mão (não há AutoMapper).
+- `Infrastructure`: MongoDB e S3.
+- `API`: controllers finos que só repassam para o caso de uso.
+
+## Caso de uso
+
+- `public sealed class XUseCase(...) : IUseCase<XCommand>`, com dependências pelo construtor primário.
+- `XCommand : ICommand` com `required` + `init` e um `Validate()` que lança `ArgumentException`/`ArgumentNullException` com uma mensagem de `Messages`. Não há FluentValidation.
+- `HandleAsync` chama `command.Validate()` e retorna `Result.Success(...)` ou `Result.Rejected(Messages.X, RejectionType.NotFound)`. Erro de negócio é `Rejected`, não exceção.
+
+```csharp
+if (challenge is null)
+    return Result.Rejected(Messages.ChallengeNotFound, RejectionType.NotFound);
+```
+
+## Mensagens
+
+Todo texto devolvido ao usuário é uma constante em pt-BR em `Domain/Strings/Messages.cs`. Nada de string literal no caso de uso.
+
+## Testes
+
+- xUnit + Moq com `Moq.AutoMock` (`_mocker.CreateInstance<XUseCase>()`) e os dados de `Application/Mocks/MockData`.
+- Nome: `Test_<UseCase>_<Cenário>_Should<Resultado>`; corpo em `// Arrange`, `// Act`, `// Assert`.
+- Verifique `result.IsSuccess()`, `result.GetMessage()` e os dados de `Result<TModel>`. Em rejeições, confirme também que nada foi gravado.
+- Testes de rota ficam em `API.Tests/RouteTestCases/`, separados em `Validation`, `NotFound`, `HappyPath` e `BusinessRules`.

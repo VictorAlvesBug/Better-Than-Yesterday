@@ -1,0 +1,16 @@
+---
+description: Padrões gerais de código válidos para app e backend
+alwaysApply: true
+---
+
+# Padrões de código
+
+- **Simplicidade:** implemente da forma mais simples que resolve. Sem abstrações para casos hipotéticos.
+- **Funções pequenas:** uma responsabilidade por função; evite aninhamento profundo (prefira retornos antecipados).
+- **Arquivos focados:** mire em até ~200 linhas. Passou disso, considere extrair.
+- **Legibilidade:** nomes que dispensam comentário. Comente só regra não óbvia.
+- **Tipos:** respeite os tipos do .NET 8 e do TypeScript. Não use `any` (nem `object`/`dynamic` como atalho) sem pedido explícito.
+- **Layout:** só altere layout de tela quando pedido, mesmo que ela use dados mockados.
+- **Sem placeholders:** não entregue `// TODO: implementar` nem métodos vazios no código gerado.
+- **Testes:** feature nova ou regra alterada no backend vem com teste novo ou atualizado.
+- **Documentação:** endpoint novo, variável de ambiente nova ou mudança no jeito de subir o projeto atualiza o `README.md` da raiz.
