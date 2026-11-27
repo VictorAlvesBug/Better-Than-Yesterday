@@ -12,7 +12,8 @@ public class RegisterUserCommand : ICommand
 		string nickname,
 		string phoneNumber,
 		string pixKey,
-		string pixKeyType)
+		string pixKeyType,
+		string? googleSub = null)
 	{
 		Name = name;
 		Email = email;
@@ -21,6 +22,7 @@ public class RegisterUserCommand : ICommand
 		PhoneNumber = phoneNumber;
 		PixKey = pixKey;
 		PixKeyType = pixKeyType;
+		GoogleSub = googleSub;
 	}
 
 	public string Name { get; init; }
@@ -30,6 +32,7 @@ public class RegisterUserCommand : ICommand
 	public string PhoneNumber { get; init; }
 	public string PixKey { get; init; }
 	public string PixKeyType { get; init; }
+	public string? GoogleSub { get; init; }
 
 	public void Validate()
 	{

@@ -1,9 +1,11 @@
-﻿using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
+﻿using Bug.BetterThanYesterday.Application.Auth;
+using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
 using Bug.BetterThanYesterday.Application.Users;
 using Bug.BetterThanYesterday.Application.Users.GetUserById;
 using Bug.BetterThanYesterday.Application.Users.ListUsersByFilter;
 using Bug.BetterThanYesterday.Application.Users.RegisterUser;
 using Bug.BetterThanYesterday.Application.Users.UpdateUser;
+using Bug.BetterThanYesterday.API.Auth;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Bug.BetterThanYesterday.API.Controllers;
@@ -33,9 +35,23 @@ public class UsersController(
 		return StatusCode(StatusCodes.Status500InternalServerError, result);
 	}
 
+	[AllowUnregistered]
 	[HttpGet]
 	public async Task<IActionResult> ListByFilter([FromQuery] ListUsersByFilterCommand command)
 	{
+		var tokenEmail = AuthenticatedActor.Email(User);
+		if (string.IsNullOrWhiteSpace(tokenEmail))
+			return Unauthorized();
+
+		var registered = AuthenticatedActor.TryGetUserId(User, out _);
+		if (!registered)
+		{
+			var claimsOwnEmail = !string.IsNullOrWhiteSpace(command.Email)
+				&& GoogleEmailGuard.Matches(tokenEmail, command.Email);
+			if (!claimsOwnEmail)
+				return AuthHttp.EmailMismatch();
+		}
+
 		var result = await listUsersByFilterUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())
@@ -47,10 +63,19 @@ public class UsersController(
 		return StatusCode(StatusCodes.Status500InternalServerError, result);
 	}
 
+	[AllowUnregistered]
 	[HttpPost]
 	public async Task<IActionResult> Register([FromBody] RegisterUserCommand command)
 	{
-		var result = await registerUserUseCase.HandleAsync(command);
+		var tokenEmail = AuthenticatedActor.Email(User);
+		var googleSub = AuthenticatedActor.GoogleSub(User);
+		if (string.IsNullOrWhiteSpace(tokenEmail) || string.IsNullOrWhiteSpace(googleSub))
+			return Unauthorized();
+
+		if (!RegistrationBinding.TryBind(command, tokenEmail, googleSub, out var bound))
+			return AuthHttp.EmailMismatch();
+
+		var result = await registerUserUseCase.HandleAsync(bound);
 
 		if (result.IsSuccess())
 		{
@@ -67,7 +92,17 @@ public class UsersController(
 	[HttpPut]
 	public async Task<IActionResult> Update([FromBody] UpdateUserCommand command)
 	{
-		var result = await updateUserUseCase.HandleAsync(command);
+		if (AuthHttp.RequireActor(User, out var userId) is { } denied)
+			return denied;
+
+		var tokenEmail = AuthenticatedActor.Email(User);
+		if (string.IsNullOrWhiteSpace(tokenEmail))
+			return Unauthorized();
+
+		if (!ProfileUpdateBinding.TryBind(command, userId, tokenEmail, out var bound))
+			return AuthHttp.EmailMismatch();
+
+		var result = await updateUserUseCase.HandleAsync(bound);
 
 		if (result.IsSuccess())
 			return Ok(result);

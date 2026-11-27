@@ -51,7 +51,6 @@ export default function createCheckinRepository() {
         console.log("CheckinRepository.saveReview - checkinReview:", checkinReview);
 
         const checkinUpdated = await backendApi.reviewCheckIn(checkinId, {
-            reviewerId: checkinReview.reviewerId,
             status: checkinReview.status,
             date: new Date().toISOString(),
         });
@@ -66,8 +65,8 @@ export default function createCheckinRepository() {
         return mapCheckInEnrichedFromApi(checkinUpdated);
     };
 
-    const replace = async (checkInId: string, userId: string, title: string, evidencePhotoUrl: string): Promise<CheckinEnriched> => {
-        const checkinUpdated = await backendApi.replaceCheckIn(checkInId, { userId, title, evidencePhotoUrl });
+    const replace = async (checkInId: string, title: string, evidencePhotoUrl: string): Promise<CheckinEnriched> => {
+        const checkinUpdated = await backendApi.replaceCheckIn(checkInId, { title, evidencePhotoUrl });
         return mapCheckInEnrichedFromApi(checkinUpdated);
     };
 

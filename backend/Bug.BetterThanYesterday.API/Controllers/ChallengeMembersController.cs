@@ -1,4 +1,5 @@
 using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
+using Bug.BetterThanYesterday.API.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Bug.BetterThanYesterday.Application.ChallengeMembers;
 using Bug.BetterThanYesterday.Application.ChallengeMembers.AddUserToChallenge;
@@ -79,7 +80,11 @@ public class ChallengeMembersController(
 	//[HttpPost("Users/{userId}/Challenges/{challengeId}")]
 	public async Task<IActionResult> AddUserToChallenge(Guid challengeId, Guid userId)
 	{
-		var command = new AddUserToChallengeCommand(challengeId, userId);
+		_ = userId;
+		if (AuthHttp.RequireActor(User, out var actorId) is { } denied)
+			return denied;
+
+		var command = new AddUserToChallengeCommand(challengeId, actorId);
 		var result = await addUserToChallengeUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())
@@ -99,7 +104,11 @@ public class ChallengeMembersController(
 	//[HttpDelete("Users/{userId}/Challenges/{challengeId}")]
 	public async Task<IActionResult> RemoveUserFromChallenge(Guid challengeId, Guid userId)
 	{
-		var command = new RemoveUserFromChallengeCommand(challengeId, userId);
+		_ = userId;
+		if (AuthHttp.RequireActor(User, out var actorId) is { } denied)
+			return denied;
+
+		var command = new RemoveUserFromChallengeCommand(challengeId, actorId);
 		var result = await removeUserFromChallengeUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())

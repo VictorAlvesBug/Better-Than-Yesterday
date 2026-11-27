@@ -6,7 +6,7 @@ namespace Bug.BetterThanYesterday.Application.CheckIns.AddCheckIn;
 public class AddCheckInCommand : ICommand
 {
     public required Guid ChallengeId { get; init; }
-    public required Guid UserId { get; init; }
+    public Guid UserId { get; init; }
     public required DateTime Date { get; init; }
     //TODO Adicionar: public int Index { get; init; }
     public required string Title { get; init; }

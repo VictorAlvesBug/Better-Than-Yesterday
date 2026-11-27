@@ -257,7 +257,7 @@ export default function CreateCheckinScreen() {
       }
 
       if (replacingCheckInId) {
-        await checkinRepository.replace(replacingCheckInId, checkin.userId, checkin.title, evidencePhotoUrl);
+        await checkinRepository.replace(replacingCheckInId, checkin.title, evidencePhotoUrl);
         toastSuccessMessage('Check-in trocado. A votação recomeça!');
         navigation.back();
         return;

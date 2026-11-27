@@ -2,7 +2,9 @@
 using Bug.BetterThanYesterday.Application.AdminSettings.DeleteMockData;
 using Bug.BetterThanYesterday.Application.AdminSettings.MoveInTime;
 using Bug.BetterThanYesterday.Application.AdminSettings.PersistMockData;
+using Bug.BetterThanYesterday.Application.Auth;
 using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
+using Bug.BetterThanYesterday.Domain.Strings;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Bug.BetterThanYesterday.API.Controllers;
@@ -19,6 +21,11 @@ public class AdminSettingsController(
 	[HttpPatch($"~/testapi/[controller]/{nameof(MoveInTime)}")]
 	public async Task<IActionResult> MoveInTime([FromBody] MoveInTimeCommand command)
 	{
+		if (!PlatformAdmin.Is(AuthenticatedActor.Email(User)))
+			return StatusCode(
+				StatusCodes.Status403Forbidden,
+				Result.Rejected(Messages.OnlyPlatformAdminCanMoveTime, RejectionType.Forbidden));
+
 		var result = await moveInTimeUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())

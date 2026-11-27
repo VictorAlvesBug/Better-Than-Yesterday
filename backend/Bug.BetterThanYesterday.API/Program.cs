@@ -1,10 +1,15 @@
 using Bug.BetterThanYesterday.API;
+using Bug.BetterThanYesterday.API.Auth;
 using Bug.BetterThanYesterday.API.Configurations;
+using Bug.BetterThanYesterday.Application.Auth;
 using Bug.BetterThanYesterday.Application.DependencyInjection;
 using Bug.BetterThanYesterday.Domain.Configurations;
 using Bug.BetterThanYesterday.Infrastructure.Configurations;
 using Bug.BetterThanYesterday.Infrastructure.DependencyInjection;
 using Bug.BetterThanYesterday.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
@@ -59,6 +64,16 @@ builder.Services.AddApplicationServices();
 builder.Services.Configure<Bug.BetterThanYesterday.Application.Reports.CreateCheckInReport.PlatformAdminOptions>(
 	builder.Configuration.GetSection(Bug.BetterThanYesterday.Application.Reports.CreateCheckInReport.PlatformAdminOptions.SectionName));
 
+builder.Services.AddSingleton(new GoogleAuthOptions(Environment.GetEnvironmentVariable("GOOGLE_CLIENT_IDS")));
+builder.Services.AddSingleton<IGoogleIdTokenValidator, GoogleIdTokenValidator>();
+builder.Services.AddScoped<GoogleUserLinker>();
+
+builder.Services
+	.AddAuthentication(GoogleIdTokenAuthHandler.SchemeName)
+	.AddScheme<AuthenticationSchemeOptions, GoogleIdTokenAuthHandler>(GoogleIdTokenAuthHandler.SchemeName, _ => { });
+
+builder.Services.AddAuthorization();
+
 builder.Services.AddCors(options =>
 {
 	options.AddPolicy("AllowLocalhost",
@@ -79,7 +94,14 @@ builder.Services.AddCors(options =>
 		});
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+	var policy = new AuthorizationPolicyBuilder()
+		.RequireAuthenticatedUser()
+		.Build();
+	options.Filters.Add(new AuthorizeFilter(policy));
+	options.Filters.Add(new RegisteredUserFilter());
+});
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -101,6 +123,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

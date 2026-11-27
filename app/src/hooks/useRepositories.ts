@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import createAdminRepository from '../api/adminRepository';
 import createCheckinRepository from '../api/checkinRepository';
 import createNotificationRepository from '../api/notificationRepository';
 import createPenaltyRepository from '../api/penaltyRepository';
@@ -15,6 +16,7 @@ export function useRepositories() {
       penalty: createPenaltyRepository(),
       user: createUserRepository(),
       notification: createNotificationRepository(),
+      admin: createAdminRepository(),
     }),
     []
   );

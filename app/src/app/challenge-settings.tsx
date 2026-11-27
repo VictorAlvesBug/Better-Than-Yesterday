@@ -159,7 +159,7 @@ export default function ChallengeSettingsScreen() {
 
     setPayingPenaltyId(penaltyId);
     try {
-      await penaltyRepository.pay(challengeId, penaltyId, currentUserId);
+      await penaltyRepository.pay(challengeId, penaltyId);
       toastSuccessMessage('Pagamento na conta. De volta ao jogo');
       await Promise.all([fetchRanking(challengeId), fetchPenalties(challengeId)]);
       setRefreshKey((k) => k + 1);

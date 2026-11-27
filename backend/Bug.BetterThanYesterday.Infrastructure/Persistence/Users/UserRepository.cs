@@ -18,4 +18,13 @@ public class UserRepository(
 		var document = (await _collection.FindAsync(userDoc => userDoc.Email == email.Value)).FirstOrDefault();
 		return document is null ? null : _mapper.ToDomain(document);
 	}
+
+	public async Task<User?> GetByGoogleSubAsync(string googleSub)
+	{
+		if (string.IsNullOrWhiteSpace(googleSub))
+			return null;
+
+		var document = (await _collection.FindAsync(userDoc => userDoc.GoogleSub == googleSub)).FirstOrDefault();
+		return document is null ? null : _mapper.ToDomain(document);
+	}
 }

@@ -42,6 +42,10 @@ public static class UserRepositoryMockFactory
 			.ReturnsAsync((Email email) => users
 				.Find(user => user.Email == email));
 
+		userRepository
+			.Setup(repo => repo.GetByGoogleSubAsync(It.IsAny<string>()))
+			.ReturnsAsync((User?)null);
+
 		return (userRepository, users);
 	}
 }

@@ -139,4 +139,33 @@ public class RegisterUserUseCaseTests : BaseUserUseCaseTests
 		_mock.UserRepository.Verify(repo => repo.GetByEmailAsync(It.IsAny<Email>()), Times.Once);
 		_mock.UserRepository.Verify(repo => repo.AddAsync(It.IsAny<User>()), Times.Never);
 	}
+
+	[Fact]
+	public async Task Test_RegisterUserUseCase_GoogleSub_ShouldPersistOnUser()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<RegisterUserUseCase>();
+		User? saved = null;
+		_mock.UserRepository
+			.Setup(repo => repo.AddAsync(It.IsAny<User>()))
+			.Callback<User>(user => saved = user);
+
+		var command = new RegisterUserCommand(
+			"Jane Doe",
+			"jane.doe@email.com",
+			null,
+			"Jane",
+			"11987654321",
+			"11987654321",
+			nameof(PixKeyType.PhoneNumber),
+			"google-sub-1");
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsSuccess());
+		Assert.NotNull(saved);
+		Assert.Equal("google-sub-1", saved!.GoogleSub);
+	}
 }

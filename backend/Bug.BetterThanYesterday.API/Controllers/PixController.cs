@@ -1,5 +1,6 @@
 using Bug.BetterThanYesterday.Application.Payments.ConfirmPixPayment;
 using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Bug.BetterThanYesterday.API.Controllers;
@@ -9,6 +10,7 @@ namespace Bug.BetterThanYesterday.API.Controllers;
 [ApiController]
 public class PixController(IUseCase<ConfirmPixPaymentCommand> confirmPixPaymentUseCase) : ControllerBase
 {
+	[AllowAnonymous]
 	[HttpPost("Webhook")]
 	public async Task<IActionResult> Webhook([FromBody] PixWebhookRequest request)
 	{

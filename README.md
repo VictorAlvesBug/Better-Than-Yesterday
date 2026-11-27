@@ -22,14 +22,17 @@ Os comandos abaixo partem da raiz do repositório.
 
 ### Variáveis de ambiente
 
-A API lê MongoDB e AWS só de variáveis de ambiente e não sobe sem elas. Defina-as no PowerShell, na mesma sessão do `dotnet run`. Se você gravar as variáveis nas configurações de usuário do Windows, abra um terminal novo antes de iniciar a API.
+A API lê MongoDB, AWS e os client IDs do Google só de variáveis de ambiente. Sem MongoDB e AWS ela não sobe. Sem `GOOGLE_CLIENT_IDS` ela sobe, mas recusa o login. Defina-as no PowerShell, na mesma sessão do `dotnet run`. Se você gravar as variáveis nas configurações de usuário do Windows, abra um terminal novo antes de iniciar a API.
 
 ```powershell
 $env:MONGODB_CONNECTIONSTRING = "mongodb+srv://USUARIO:SENHA@CLUSTER/..."
 $env:AWS_BTY_ACCESS_KEY = "sua-access-key"
 $env:AWS_BTY_SECRET_KEY = "sua-secret-key"
 $env:AWS_BTY_S3_BUCKET = "better-than-yesterday"
+$env:GOOGLE_CLIENT_IDS = "web-client-id.apps.googleusercontent.com,android-client-id.apps.googleusercontent.com,ios-client-id.apps.googleusercontent.com"
 ```
+
+`GOOGLE_CLIENT_IDS` lista os client IDs OAuth do Google (Web, Android e iOS), separados por vírgula. A API exige `Authorization: Bearer <Google ID token>` em todas as rotas, menos `POST /api/Pix/Webhook`. O token precisa ter e-mail verificado e `aud` igual a um desses client IDs. Sem a variável, a API recusa o login.
 
 Região e nomes dos bancos já estão em `backend/Bug.BetterThanYesterday.API/appsettings.Development.json`:
 
@@ -69,7 +72,10 @@ Crie um `app/.env.local`, ou exporte no terminal:
 ```
 EXPO_PUBLIC_API_URL=http://localhost:5018/api
 EXPO_PUBLIC_API_DEBUG=true
+EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=web-client-id.apps.googleusercontent.com
 ```
+
+`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` é o client OAuth do tipo Web. No Android, o app só recebe o ID token do Google se esse valor estiver configurado. No iOS o client já usado pelo app continua valendo.
 
 `EXPO_PUBLIC_API_DEBUG=true` só imprime a URL base da API no console.
 

@@ -4,6 +4,7 @@ using Bug.BetterThanYesterday.Application.Penalties.ListPenaltiesByChallengeMemb
 using Bug.BetterThanYesterday.Application.Penalties.Models;
 using Bug.BetterThanYesterday.Application.Penalties.PayPenalty;
 using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
+using Bug.BetterThanYesterday.API.Auth;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Bug.BetterThanYesterday.API.Controllers;
@@ -50,9 +51,13 @@ public class PenaltiesController(
 	}
 
 	[HttpPost("Challenges/{challengeId}/Penalties/{penaltyId}/Pay")]
-	public async Task<IActionResult> PayPenalty(Guid challengeId, Guid penaltyId, [FromBody] PayPenaltyRequest request)
+	public async Task<IActionResult> PayPenalty(Guid challengeId, Guid penaltyId, [FromBody] PayPenaltyRequest? request)
 	{
-		var command = new PayPenaltyCommand(challengeId, penaltyId, request.ConfirmedByUserId);
+		_ = request;
+		if (AuthHttp.RequireActor(User, out var confirmedByUserId) is { } denied)
+			return denied;
+
+		var command = new PayPenaltyCommand(challengeId, penaltyId, confirmedByUserId);
 		var result = await payPenaltyUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())
@@ -68,13 +73,17 @@ public class PenaltiesController(
 	}
 
 	[HttpPost("Challenges/{challengeId}/Penalties/{penaltyId}/Pix")]
-	public async Task<IActionResult> CreatePixCharge(Guid challengeId, Guid penaltyId, [FromBody] CreatePixChargeRequest request)
+	public async Task<IActionResult> CreatePixCharge(Guid challengeId, Guid penaltyId, [FromBody] CreatePixChargeRequest? request)
 	{
+		_ = request;
+		if (AuthHttp.RequireActor(User, out var userId) is { } denied)
+			return denied;
+
 		var command = new CreatePixChargeCommand
 		{
 			ChallengeId = challengeId,
 			PenaltyId = penaltyId,
-			UserId = request.UserId
+			UserId = userId
 		};
 		var result = await createPixChargeUseCase.HandleAsync(command);
 

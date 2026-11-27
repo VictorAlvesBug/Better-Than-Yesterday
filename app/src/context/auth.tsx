@@ -28,8 +28,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const ignoreRestore = React.useRef(false);
 
   React.useEffect(() => {
+    const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
     GoogleSignin.configure({
       iosClientId: "533746197195-ifbe3ddgp75jf8cn6j3p2s10furm8tec.apps.googleusercontent.com",
+      webClientId: webClientId || undefined,
       profileImageSize: 150,
     })
 

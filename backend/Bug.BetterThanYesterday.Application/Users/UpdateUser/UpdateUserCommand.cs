@@ -6,7 +6,7 @@ namespace Bug.BetterThanYesterday.Application.Users.UpdateUser;
 public class UpdateUserCommand : ICommand
 {
 	public UpdateUserCommand(
-		Guid userId,
+		Guid userId = default,
 		string? name = null,
 		string? email = null,
 		string? photoUrl = null,

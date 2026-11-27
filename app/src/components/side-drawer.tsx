@@ -21,6 +21,7 @@ import { useAuth } from '../context/auth';
 import useNavigation from '../hooks/useNavigation';
 import { useRepositories } from '../hooks/useRepositories';
 import { formatInteger, formatMoney } from '../utils/numberUtils';
+import { isPlatformAdmin } from '../utils/platformAdmin';
 import { toastErrorMessage } from '../utils/toastUtils';
 import GradientView from './gradient-view';
 import Icon from './icon';
@@ -55,7 +56,7 @@ type SideDrawerProps = {
 
 export default function SideDrawer({ isOpen, onClose }: SideDrawerProps) {
   const insets = useSafeAreaInsets();
-  const { signOut } = useAuth();
+  const { signOut, authUser } = useAuth();
   const navigation = useNavigation();
   const { challenge: challengeRepository, ranking: rankingRepository, user: userRepository } = useRepositories();
 
@@ -311,10 +312,10 @@ export default function SideDrawer({ isOpen, onClose }: SideDrawerProps) {
             className="flex flex-row items-center justify-start gap-3 px-8 py-3"
           >
             <View className="flex flex-row items-center justify-center w-5">
-              <Icon name="add-circle-outline" size={16} color="gray-3" />
+              <Icon name="trophy-outline" size={16} color="gray-3" />
             </View>
             <Text style={{ color: getColor('gray-3') }} className="font-semibold">
-              Arena
+              Desafios
             </Text>
           </Pressable>
           <Pressable
@@ -331,6 +332,22 @@ export default function SideDrawer({ isOpen, onClose }: SideDrawerProps) {
               Avisos
             </Text>
           </Pressable>
+          {isPlatformAdmin(authUser?.email) && (
+            <Pressable
+              onPress={() => {
+                navigation.push('/admin-time');
+                onClose();
+              }}
+              className="flex flex-row items-center justify-start gap-3 px-8 py-3"
+            >
+              <View className="flex flex-row items-center justify-center w-5">
+                <Icon name="time-outline" size={16} color="gray-3" />
+              </View>
+              <Text style={{ color: getColor('gray-3') }} className="font-semibold">
+                Passar os dias
+              </Text>
+            </Pressable>
+          )}
           <Pressable
             onPress={() => {
               navigation.push('/settings');

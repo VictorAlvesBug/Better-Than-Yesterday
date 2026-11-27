@@ -1,5 +1,6 @@
 using Bug.BetterThanYesterday.Application.Notifications.GenerateNotifications;
 using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
+using Bug.BetterThanYesterday.API.Auth;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Bug.BetterThanYesterday.API.Controllers;
@@ -12,7 +13,11 @@ public class NotificationsController(IUseCase<GenerateNotificationsCommand> gene
 	[HttpPost("Users/{userId}/Notifications")]
 	public async Task<IActionResult> Generate(Guid userId)
 	{
-		var result = await generateNotificationsUseCase.HandleAsync(new GenerateNotificationsCommand(userId));
+		_ = userId;
+		if (AuthHttp.RequireActor(User, out var actorId) is { } denied)
+			return denied;
+
+		var result = await generateNotificationsUseCase.HandleAsync(new GenerateNotificationsCommand(actorId));
 
 		if (result.IsSuccess())
 			return Ok(result);

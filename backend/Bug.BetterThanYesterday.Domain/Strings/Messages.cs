@@ -9,6 +9,7 @@ public static class Messages
 
     #region Admin Settings
     public const string EnterDaysAmountToMoveInTime = "Diz quantos dias você quer avançar no tempo";
+    public const string OnlyPlatformAdminCanMoveTime = "Só a conta da arena pode passar os dias";
     #endregion
 
     #region Check-In Messages
@@ -130,6 +131,8 @@ public static class Messages
 
     #region User Messages
     public const string UserEmailAlreadyRegistered = "Esse e-mail já está no jogo";
+    public const string AuthenticatedEmailDoesNotMatch = "Esse e-mail não é o da sua conta Google";
+    public const string EnterGoogleAccount = "Faltou a conta Google";
     public const string EnterUserEmail = "Informa seu e-mail";
     public const string EnterUserId = "Faltou o ID do jogador";
     public const string EnterUserName = "Informa seu nome";

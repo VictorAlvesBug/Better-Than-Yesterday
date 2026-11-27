@@ -15,6 +15,7 @@ internal sealed class UserMapper : IDocumentMapper<User, UserDocument>
 		PhoneNumber = user.PhoneNumber.Value,
 		PixKey = user.PixKey.Value,
 		PixKeyType = user.PixKey.GetPixKeyType(),
+		GoogleSub = user.GoogleSub,
 		CreatedAt = user.CreatedAt,
 	};
 
@@ -27,5 +28,6 @@ internal sealed class UserMapper : IDocumentMapper<User, UserDocument>
 		document.PhoneNumber,
 		document.PixKey,
 		document.PixKeyType,
-		document.CreatedAt);
+		document.CreatedAt,
+		document.GoogleSub);
 }

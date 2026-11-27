@@ -13,6 +13,7 @@ public class User : Entity
 	public string Nickname { get; set; }
 	public PhoneNumber PhoneNumber { get; set; }
 	public PixKey PixKey { get; set; }
+	public string? GoogleSub { get; private set; }
 
 	private User(
 		Guid id,
@@ -23,7 +24,8 @@ public class User : Entity
 		string phoneNumber,
 		string pixKey,
 		string pixKeyType,
-		DateTime createdAt)
+		DateTime createdAt,
+		string? googleSub = null)
 	{
 		Id = id;
 		Name = name;
@@ -33,6 +35,7 @@ public class User : Entity
 		PhoneNumber = PhoneNumber.Create(phoneNumber);
 		PixKey = PixKey.Create(pixKey, pixKeyType);
 		CreatedAt = createdAt;
+		GoogleSub = string.IsNullOrWhiteSpace(googleSub) ? null : googleSub.Trim();
 	}
 
 	private User(
@@ -42,7 +45,8 @@ public class User : Entity
 		string nickname,
 		string phoneNumber,
 		string pixKey,
-		string pixKeyType)
+		string pixKeyType,
+		string? googleSub = null)
 		: this(
 			id: Guid.NewGuid(),
 			name,
@@ -52,7 +56,8 @@ public class User : Entity
 			phoneNumber,
 			pixKey,
 			pixKeyType,
-			createdAt: DateTime.Now)
+			createdAt: DateTime.Now,
+			googleSub: googleSub)
 	{
 	}
 
@@ -63,7 +68,8 @@ public class User : Entity
 		string nickname,
 		string phoneNumber,
 		string pixKey,
-		string pixKeyType)
+		string pixKeyType,
+		string? googleSub = null)
 	{
 		if (string.IsNullOrWhiteSpace(name))
 			throw new ArgumentNullException(nameof(name), Messages.EnterUserName);
@@ -90,7 +96,8 @@ public class User : Entity
 			nickname,
 			phoneNumber,
 			pixKey,
-			pixKeyType);
+			pixKeyType,
+			googleSub);
 	}
 
 	public static User Restore(
@@ -102,7 +109,8 @@ public class User : Entity
 		string phoneNumber,
 		string pixKey,
 		string pixKeyType,
-		DateTime createdAt)
+		DateTime createdAt,
+		string? googleSub = null)
 	{
 		if (id == Guid.Empty)
 			throw new ArgumentNullException(nameof(id), Messages.EnterUserId);
@@ -137,7 +145,16 @@ public class User : Entity
 			phoneNumber,
 			pixKey,
 			pixKeyType,
-			createdAt);
+			createdAt,
+			googleSub);
+	}
+
+	public void AssignGoogleSub(string googleSub)
+	{
+		if (string.IsNullOrWhiteSpace(googleSub))
+			throw new ArgumentException(Messages.EnterGoogleAccount, nameof(googleSub));
+
+		GoogleSub = googleSub.Trim();
 	}
 
 	public void UpdateName(string name)

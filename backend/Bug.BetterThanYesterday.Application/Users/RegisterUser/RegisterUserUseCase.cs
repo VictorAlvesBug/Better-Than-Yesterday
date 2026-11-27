@@ -29,7 +29,8 @@ public class RegisterUserUseCase(IUserRepository userRepository)
 				command.Nickname, 
 				command.PhoneNumber,
 				command.PixKey,
-				command.PixKeyType);
+				command.PixKeyType,
+				command.GoogleSub);
 
 			await userRepository.AddAsync(user);
 			return Result.Success(user.ToModel(), Messages.UserSuccessfullyRegistered);

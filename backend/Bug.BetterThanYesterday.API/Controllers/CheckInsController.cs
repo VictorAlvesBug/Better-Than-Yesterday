@@ -5,6 +5,7 @@ using Bug.BetterThanYesterday.Application.CheckIns.ReplaceCheckIn;
 using Bug.BetterThanYesterday.Application.CheckIns.ReviewCheckIn;
 using Bug.BetterThanYesterday.Application.CheckIns;
 using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
+using Bug.BetterThanYesterday.API.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Bug.BetterThanYesterday.Application.CheckIns.Models;
 
@@ -54,8 +55,19 @@ public class CheckInsController(
 	}
 
 	[HttpPost]
-	public async Task<IActionResult> Add([FromBody] AddCheckInCommand command)
+	public async Task<IActionResult> Add([FromBody] AddCheckInCommand body)
 	{
+		if (AuthHttp.RequireActor(User, out var userId) is { } denied)
+			return denied;
+
+		var command = new AddCheckInCommand
+		{
+			ChallengeId = body.ChallengeId,
+			UserId = userId,
+			Date = body.Date,
+			Title = body.Title,
+			EvidencePhotoUrl = body.EvidencePhotoUrl
+		};
 		var result = await addCheckInUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())
@@ -73,10 +85,13 @@ public class CheckInsController(
 	[HttpPut("{checkInId}")]
 	public async Task<IActionResult> Replace(Guid checkInId, [FromBody] ReplaceCheckInRequest request)
 	{
+		if (AuthHttp.RequireActor(User, out var userId) is { } denied)
+			return denied;
+
 		var command = new ReplaceCheckInCommand
 		{
 			CheckInId = checkInId,
-			UserId = request.UserId,
+			UserId = userId,
 			Title = request.Title,
 			EvidencePhotoUrl = request.EvidencePhotoUrl
 		};
@@ -95,10 +110,13 @@ public class CheckInsController(
 	[HttpPost("{checkInId}/Reviews")]
 	public async Task<IActionResult> Review(Guid checkInId, [FromBody] ReviewCheckInRequest request)
 	{
+		if (AuthHttp.RequireActor(User, out var reviewerId) is { } denied)
+			return denied;
+
 		var command = new ReviewCheckInCommand
 		{
 			CheckInId = checkInId,
-			ReviewerId = request.ReviewerId,
+			ReviewerId = reviewerId,
 			Status = request.Status,
 			Date = request.Date
 		};
@@ -120,10 +138,14 @@ public class CheckInsController(
 	[HttpDelete("{checkInId}/Reviews/{reviewerId}")]
 	public async Task<IActionResult> RemoveReview(Guid checkInId, Guid reviewerId)
 	{
+		_ = reviewerId;
+		if (AuthHttp.RequireActor(User, out var actorId) is { } denied)
+			return denied;
+
 		var command = new RemoveReviewCommand
 		{
 			CheckInId = checkInId,
-			ReviewerId = reviewerId
+			ReviewerId = actorId
 		};
 
 		var result = await removeReviewUseCase.HandleAsync(command);

@@ -385,8 +385,7 @@ function RunningChallengeView({
         <PenaltiesCard
           penalties={memberPenalties}
           onPayWithPix={async (penaltyId) => {
-            const userId = await Memory.get('userId') || '';
-            const charge = await penaltyRepository.createPixCharge(challenge.id, penaltyId, userId);
+            const charge = await penaltyRepository.createPixCharge(challenge.id, penaltyId);
             setPixCode(charge.copyAndPaste);
           }}
         />

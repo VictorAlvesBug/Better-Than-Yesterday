@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Bug.BetterThanYesterday.Application.Challenges.GetChallengeRanking;
 using Bug.BetterThanYesterday.Application.Challenges.UpdateChallengePeriod;
 using Bug.BetterThanYesterday.Application.Challenges.Models;
+using Bug.BetterThanYesterday.API.Auth;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
@@ -57,7 +58,11 @@ public class ChallengesController(
 	[HttpGet("{challengeId}/Ranking")]
 	public async Task<IActionResult> GetRanking(Guid challengeId, [FromQuery] Guid? userId)
 	{
-		var command = new GetChallengeRankingCommand(challengeId, userId);
+		_ = userId;
+		if (AuthHttp.RequireActor(User, out var actorId) is { } denied)
+			return denied;
+
+		var command = new GetChallengeRankingCommand(challengeId, actorId);
 		var result = await getChallengeRankingUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())

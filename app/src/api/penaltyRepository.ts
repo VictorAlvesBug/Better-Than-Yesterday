@@ -13,13 +13,13 @@ export default function createPenaltyRepository() {
     return penalties.map(mapPenaltyFromApi);
   };
 
-  const pay = async (challengeId: string, penaltyId: string, confirmedByUserId: string): Promise<Penalty> => {
-    const penalty = await backendApi.payPenalty(challengeId, penaltyId, confirmedByUserId);
+  const pay = async (challengeId: string, penaltyId: string): Promise<Penalty> => {
+    const penalty = await backendApi.payPenalty(challengeId, penaltyId);
     return mapPenaltyFromApi(penalty);
   };
 
-  const createPixCharge = async (challengeId: string, penaltyId: string, userId: string) => {
-    return backendApi.createPixCharge(challengeId, penaltyId, userId);
+  const createPixCharge = async (challengeId: string, penaltyId: string) => {
+    return backendApi.createPixCharge(challengeId, penaltyId);
   };
 
   return { listByChallengeId, listByChallengeMember, pay, createPixCharge };

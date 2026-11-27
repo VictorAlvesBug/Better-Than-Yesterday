@@ -1,3 +1,4 @@
+import { api } from '@/src/utils/apiClient';
 import { API_URL } from '@/src/utils/constants';
 import axios from 'axios';
 import {
@@ -39,9 +40,6 @@ export const isSuccessfulStatusCode = (statusCode: number) =>
   statusCode >= 200 && statusCode <= 299;
 
 const API_DEBUG = process.env.EXPO_PUBLIC_API_DEBUG === 'true';
-const API_TIMEOUT_MS = 8000;
-
-const api = axios.create({ timeout: API_TIMEOUT_MS });
 
 function logApi(direction: string, url: string, payload?: unknown) {
   if (!API_DEBUG)
@@ -148,6 +146,22 @@ async function putData<TBody, TResult>(url: string, body?: TBody): Promise<TResu
   }
 }
 
+async function patchMessage(url: string, body: unknown): Promise<string> {
+  try {
+    logApi('→ PATCH', url, body);
+    const response = await api.patch<unknown>(url, body);
+    if (!isSuccessfulStatusCode(response.status))
+      throw new Error(`PATCH ${url} failed with status ${response.status}`);
+
+    const message = typeof response.data === 'string' ? response.data : 'Tempo atualizado';
+    logApi('✓ PATCH', url, message);
+    return message;
+  } catch (error) {
+    logErrorAndThrow(error);
+    throw error;
+  }
+}
+
 async function deleteRequest(url: string): Promise<void> {
   try {
     logApi('→ DELETE', url);
@@ -191,7 +205,15 @@ export const backendApi = {
     postData<CreateUserPayload, ApiUser>(`${API_URL}/Users`, body),
 
   updateUser: (body: UpdateUserPayload) =>
-    putData<UpdateUserPayload, ApiUser>(`${API_URL}/Users`, body),
+    putData<Omit<UpdateUserPayload, 'userId'>, ApiUser>(`${API_URL}/Users`, {
+      name: body.name,
+      email: body.email,
+      photoUrl: body.photoUrl,
+      nickname: body.nickname,
+      phoneNumber: body.phoneNumber,
+      pixKey: body.pixKey,
+      pixKeyType: body.pixKeyType,
+    }),
 
   getHabitById: (id: string) =>
     getData<ApiHabit>(`${API_URL}/Habits/${id}`),
@@ -249,13 +271,18 @@ export const backendApi = {
     })}`),
 
   addCheckIn: (body: CreateCheckInPayload) =>
-    postData<CreateCheckInPayload, ApiCheckIn>(`${API_URL}/CheckIns`, body),
+    postData<Omit<CreateCheckInPayload, 'userId'>, ApiCheckIn>(`${API_URL}/CheckIns`, {
+      challengeId: body.challengeId,
+      date: body.date,
+      title: body.title,
+      evidencePhotoUrl: body.evidencePhotoUrl,
+    }),
 
-  replaceCheckIn: (checkInId: string, body: { userId: string; title: string; evidencePhotoUrl: string }) =>
-    putData<{ userId: string; title: string; evidencePhotoUrl: string }, ApiCheckIn>(`${API_URL}/CheckIns/${checkInId}`, body),
+  replaceCheckIn: (checkInId: string, body: { title: string; evidencePhotoUrl: string }) =>
+    putData<{ title: string; evidencePhotoUrl: string }, ApiCheckIn>(`${API_URL}/CheckIns/${checkInId}`, body),
 
-  reviewCheckIn: (checkInId: string, body: ReviewCheckInPayload) =>
-    postData<ReviewCheckInPayload, ApiCheckIn>(`${API_URL}/CheckIns/${checkInId}/Reviews`, body),
+  reviewCheckIn: (checkInId: string, body: Omit<ReviewCheckInPayload, 'reviewerId'>) =>
+    postData<Omit<ReviewCheckInPayload, 'reviewerId'>, ApiCheckIn>(`${API_URL}/CheckIns/${checkInId}/Reviews`, body),
 
   removeReview: (checkInId: string, reviewerId: string) =>
     deleteData<ApiCheckIn>(`${API_URL}/CheckIns/${checkInId}/Reviews/${reviewerId}`),
@@ -282,16 +309,16 @@ export const backendApi = {
   listPenaltiesByChallengeMember: (challengeId: string, userId: string) =>
     getListData<ApiPenalty>(`${API_URL}/Challenges/${challengeId}/Members/${userId}/Penalties`),
 
-  payPenalty: (challengeId: string, penaltyId: string, confirmedByUserId: string) =>
-    postData<{ confirmedByUserId: string }, ApiPenalty>(
+  payPenalty: (challengeId: string, penaltyId: string) =>
+    postData<Record<string, never>, ApiPenalty>(
       `${API_URL}/Challenges/${challengeId}/Penalties/${penaltyId}/Pay`,
-      { confirmedByUserId }
+      {}
     ),
 
-  createPixCharge: (challengeId: string, penaltyId: string, userId: string) =>
-    postData<{ userId: string }, { externalId: string; copyAndPaste: string; amount: number }>(
+  createPixCharge: (challengeId: string, penaltyId: string) =>
+    postData<Record<string, never>, { externalId: string; copyAndPaste: string; amount: number }>(
       `${API_URL}/Challenges/${challengeId}/Penalties/${penaltyId}/Pix`,
-      { userId }
+      {}
     ),
 
   updateChallengePeriod: (challengeId: string, body: { ownerId: string; startsAt: string; endsAt: string }) =>
@@ -323,6 +350,9 @@ export const backendApi = {
     }>(
       `${API_URL}/CheckInReports${buildQueryString({ challengeId, requesterId })}`
     ),
+
+  moveInTime: (daysAmount: number) =>
+    patchMessage(`${API_URL}/AdminSettings/MoveInTime`, { daysAmount }),
 
   generateNotifications: (userId: string) =>
     postData<undefined, { id: string; challengeId: string; kind: string; message: string; createdAt: string; payload?: { type: string; challengeId: string; checkInId?: string; reviewerId?: string; authorId?: string; reporterId?: string; targetUserId?: string } }[]>(
