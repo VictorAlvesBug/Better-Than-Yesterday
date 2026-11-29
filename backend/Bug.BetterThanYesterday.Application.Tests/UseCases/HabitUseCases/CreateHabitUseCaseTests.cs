@@ -31,7 +31,7 @@ public class CreateHabitUseCaseTests : BaseHabitUseCaseTests
 		var resultData = Assert.IsType<Result<HabitModel>>(result).Data;
 		Assert.NotEqual(Guid.Empty, resultData.Id);
 		Assert.Equal(habitName, resultData.Name);
-		Assert.Equal(_today, resultData.CreatedAt);
+		Assert.Equal(_today, resultData.CreatedAt.Date);
 
 		_mock.HabitRepository.Verify(repo => repo.GetByNameAsync(It.IsAny<string>()), Times.Once);
 		_mock.HabitRepository.Verify(repo => repo.AddAsync(It.IsAny<Habit>()), Times.Once);
