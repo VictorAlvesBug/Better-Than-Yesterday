@@ -51,7 +51,7 @@ public class CreateChallengeUseCaseTests : BaseChallengeUseCaseTests
 		Assert.Equal(command.Type, resultData.Type);
 		Assert.Equal(command.DaysOffPerWeek, resultData.DaysOffPerWeek);
 		Assert.Equal(command.PenaltyValue, resultData.PenaltyValue);
-		Assert.Equal(_today, resultData.CreatedAt);
+		Assert.Equal(_today, resultData.CreatedAt.Date);
 
 		_mock.HabitRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
 		_mock.ChallengeRepository.Verify(repo => repo.AddAsync(It.IsAny<Challenge>()), Times.Once);
@@ -219,7 +219,7 @@ public class CreateChallengeUseCaseTests : BaseChallengeUseCaseTests
 			"Prepare a meal once a week",
 			new DateTime(_today.Year + 1, 01, 01),
 			new DateTime(_today.Year + 1, 12, 31),
-			"Invalid challengeType",
+			string.Empty,
 			2,
 			10
 		);

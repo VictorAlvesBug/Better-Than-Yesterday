@@ -10,22 +10,22 @@ public static class ChallengeRepositoryMockFactory
 {
 	public static (Mock<IChallengeRepository> repo, List<Challenge> data) Create()
 	{
-		foreach (var source in MockData.MockChallenges)
-			source.IsCancelled = false;
+		static Challenge Clone(Challenge source) => Challenge.Restore(
+			source.Id,
+			source.OwnerId,
+			source.HabitId,
+			source.Description,
+			source.StartsAt.ToDateTime(TimeOnly.MinValue),
+			source.EndsAt.ToDateTime(TimeOnly.MinValue),
+			source.Type.Name,
+			source.DaysOffPerWeek,
+			source.PenaltyValue,
+			source.IsCancelled,
+			source.CreatedAt);
 
-		List<Challenge> challenges = MockData.MockChallenges
-			.Select(source => Challenge.Restore(
-				source.Id,
-				source.OwnerId,
-				source.HabitId,
-				source.Description,
-				source.StartsAt.ToDateTime(TimeOnly.MinValue),
-				source.EndsAt.ToDateTime(TimeOnly.MinValue),
-				source.Type.Name,
-				source.DaysOffPerWeek,
-				source.PenaltyValue,
-				false,
-				source.CreatedAt))
+		List<Challenge> challenges = MockData.MockChallenges.Select(Clone).ToList();
+		List<Challenge> lookupChallenges = challenges
+			.Concat(MockData.MockBrokenChallenges.Select(Clone))
 			.ToList();
 
 		var challengeRepository = new Mock<IChallengeRepository>();
@@ -45,12 +45,12 @@ public static class ChallengeRepositoryMockFactory
 
 		challengeRepository
 			.Setup(repo => repo.GetByIdAsync(It.IsAny<Guid>()))
-			.ReturnsAsync((Guid challengeId) => challenges
+			.ReturnsAsync((Guid challengeId) => lookupChallenges
 				.Find(challenge => challenge.Id == challengeId));
 
 		challengeRepository
 			.Setup(repo => repo.BatchGetByIdAsync(It.IsAny<List<Guid>>()))
-			.ReturnsAsync((List<Guid> challengeIds) => challenges
+			.ReturnsAsync((List<Guid> challengeIds) => lookupChallenges
 				.Where(challenge => challengeIds.Contains(challenge.Id))
 				.ToList());
 
@@ -58,6 +58,12 @@ public static class ChallengeRepositoryMockFactory
 			.Setup(repo => repo.ListByHabitIdAsync(It.IsAny<Guid>()))
 			.ReturnsAsync((Guid habitId) => challenges
 				.Where(challenge => challenge.HabitId == habitId)
+				.ToList());
+
+		challengeRepository
+			.Setup(repo => repo.ListByOwnerIdAsync(It.IsAny<Guid>()))
+			.ReturnsAsync((Guid ownerId) => challenges
+				.Where(challenge => challenge.OwnerId == ownerId)
 				.ToList());
 
 		return (challengeRepository, challenges);

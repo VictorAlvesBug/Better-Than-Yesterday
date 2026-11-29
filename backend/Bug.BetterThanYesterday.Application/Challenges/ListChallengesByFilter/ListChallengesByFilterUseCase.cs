@@ -99,7 +99,8 @@ public class ListChallengesByFilterUseCase(
 			}).ToList();
 
 			return Result.Success(
-				await Task.WhenAll(tasks)
+				await Task.WhenAll(tasks),
+				Messages.ChallengesSuccessfullyFound
 			);
 		}
 		catch (Exception ex)

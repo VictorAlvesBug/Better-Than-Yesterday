@@ -47,7 +47,7 @@ public sealed class ListHabitsByFilterUseCase(
 				})
 			);
 
-			return Result.Success(habitModels);
+			return Result.Success(habitModels, Messages.HabitsSuccessfullyFound);
 		}
 		catch (Exception ex)
 		{
