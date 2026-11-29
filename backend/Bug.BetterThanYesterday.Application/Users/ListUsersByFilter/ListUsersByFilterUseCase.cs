@@ -29,7 +29,7 @@ public class ListUsersByFilterUseCase(IUserRepository userRepository)
 				users = await userRepository.ListAllAsync();
 			}
 
-			return Result.Success(users.Select(user => user.ToModel()));
+			return Result.Success(users.Select(user => user.ToModel()), Messages.UsersSuccessfullyFound);
 		}
 		catch (Exception ex)
 		{

@@ -24,8 +24,8 @@ public class ListHabitsByFilterUseCaseTests : BaseHabitUseCaseTests
 		Assert.True(result.IsSuccess());
 		Assert.Equal(Messages.HabitsSuccessfullyFound, result.GetMessage());
 
-		var resultData = Assert.IsType<Result<IEnumerable<HabitModel>>>(result).Data;
-		Assert.Equal(_mock.Habits.Count, resultData.Count());
+		var resultData = Assert.IsType<Result<HabitModel[]>>(result).Data;
+		Assert.Equal(_mock.Habits.Count, resultData.Length);
 
 		_mock.HabitRepository.Verify(repo => repo.ListAllAsync(), Times.Once);
 	}

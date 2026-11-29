@@ -24,8 +24,8 @@ public class ListChallengesByFilterUseCaseTests : BaseChallengeUseCaseTests
 		Assert.True(result.IsSuccess());
 		Assert.Equal(Messages.ChallengesSuccessfullyFound, result.GetMessage());
 
-		var resultData = Assert.IsType<Result<IEnumerable<ChallengeModel>>>(result).Data;
-		Assert.Equal(_mock.Challenges.Count, resultData.Count());
+		var resultData = Assert.IsType<Result<ChallengeModel[]>>(result).Data;
+		Assert.Equal(_mock.Challenges.Count, resultData.Length);
 
 		_mock.ChallengeRepository.Verify(repo => repo.ListAllAsync(), Times.Once);
 	}

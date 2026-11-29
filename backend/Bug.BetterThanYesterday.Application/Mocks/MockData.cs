@@ -77,7 +77,7 @@ namespace Bug.BetterThanYesterday.Application.Mocks
 
 		#region Mock Data
 
-		public static readonly List<Habit> MockHabits =
+		public static List<Habit> MockHabits =>
 		[
 			Habit.Restore(
 				HabitId0_WithNonExistingChallengeIdRelated,
@@ -106,7 +106,7 @@ namespace Bug.BetterThanYesterday.Application.Mocks
 			)
 		];
 
-		public static readonly List<User> MockUsers =
+		public static List<User> MockUsers =>
 		[
 			User.Restore(
 			UserId1,
@@ -176,7 +176,7 @@ namespace Bug.BetterThanYesterday.Application.Mocks
 			)
 		];
 
-		public static readonly List<Challenge> MockChallenges =
+		public static List<Challenge> MockChallenges =>
 		[
 			Challenge.Restore(
 				PublicRunningChallengeId1_WithUserId1Active,
@@ -196,8 +196,8 @@ namespace Bug.BetterThanYesterday.Application.Mocks
 				UserId1,
 				HabitId2,
 				$"Challenge {PrivateNotStartedChallengeId2_WithUserId1ActiveAndUserId2BlockedAndUser3Active}",
-				new DateTime(2026, 01, 01),
-				new DateTime(2026, 12, 31),
+				DateTime.Today.AddMonths(1),
+				DateTime.Today.AddYears(1),
 				ChallengeType.Private.Name,
 				daysOffPerWeek: 2,
 				penaltyValue: 10,
@@ -214,7 +214,7 @@ namespace Bug.BetterThanYesterday.Application.Mocks
 				ChallengeType.Public.Name,
 				daysOffPerWeek: 2,
 				penaltyValue: 10,
-				isCancelled: false,
+				isCancelled: true,
 				new DateTime(2020, 10, 05)
 			),
 			Challenge.Restore(
@@ -253,7 +253,7 @@ namespace Bug.BetterThanYesterday.Application.Mocks
 				ChallengeType.Public.Name,
 				daysOffPerWeek: 2,
 				penaltyValue: 10,
-				isCancelled: false,
+				isCancelled: true,
 				new DateTime(2021, 10, 05)
 			),
 			Challenge.Restore(
@@ -268,7 +268,15 @@ namespace Bug.BetterThanYesterday.Application.Mocks
 				penaltyValue: 10,
 				isCancelled: false,
 				new DateTime(2021, 10, 05)
-			),
+			)
+		];
+
+		/// <summary>
+		/// Desafios com hábito/dono inexistentes — só para GetById em cenários NotFound.
+		/// Ficam fora de MockChallenges para ListAll/ListByHabitId dos happy paths.
+		/// </summary>
+		public static List<Challenge> MockBrokenChallenges =>
+		[
 			Challenge.Restore(
 				ChallengeId0_WithNonExistingHabitIdRelated,
 				UserId1,
@@ -297,7 +305,7 @@ namespace Bug.BetterThanYesterday.Application.Mocks
 			)
 		];
 
-		public static readonly List<ChallengeMember> MockChallengeMembers = [
+		public static List<ChallengeMember> MockChallengeMembers => [
 			ChallengeMember.Restore(
 				ChallengeMemberId1_ChallengeId1AndUserId1Relation,
 				PublicRunningChallengeId1_WithUserId1Active,
@@ -402,25 +410,9 @@ namespace Bug.BetterThanYesterday.Application.Mocks
 				ChallengeMemberStatus.Blocked.Name,
 				DateTime.Today
 			),
-			ChallengeMember.Restore(
-				ChallengeMemberId0_ChallengeId0AndHabitId0AndUserId1Relation,
-				ChallengeId0_WithNonExistingHabitIdRelated,
-				UserId1,
-				new DateTime(2020, 01, 01),
-				ChallengeMemberStatus.Blocked.Name,
-				DateTime.Today
-			),
-			ChallengeMember.Restore(
-				ChallengeMemberId0_ChallengeId0AndOwnerId0AndUserId1Relation,
-				ChallengeId0_WithNonExistingOwnerIdRelated,
-				UserId1,
-				new DateTime(2020, 01, 01),
-				ChallengeMemberStatus.Blocked.Name,
-				DateTime.Today
-			),
 		];
 
-		public static readonly List<CheckIn> MockCheckIns = [
+		public static List<CheckIn> MockCheckIns => [
 			CheckIn.Restore(
 				CheckInId1,
 				PublicRunningChallengeId1_WithUserId1Active,
