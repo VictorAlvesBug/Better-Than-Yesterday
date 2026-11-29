@@ -1,7 +1,9 @@
 using Bug.BetterThanYesterday.Application.Ledger;
 using Bug.BetterThanYesterday.Application.Challenges.CancelChallenge;
 using Bug.BetterThanYesterday.Application.Challenges;
+using Bug.BetterThanYesterday.Application.Mocks;
 using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
+using Bug.BetterThanYesterday.Domain.ChallengeMembers.Entities;
 using Moq;
 using Xunit;
 using Bug.BetterThanYesterday.Domain.Challenges.Entities;
@@ -21,7 +23,7 @@ public class CancelChallengeUseCaseTests : BaseChallengeUseCaseTests
 			.Setup(processor => processor.ProcessAsync(It.IsAny<Guid>()))
 			.Returns(Task.CompletedTask);
 		var firstChallenge = _mock.Challenges[0];
-		var command = new CancelChallengeCommand(firstChallenge.Id);
+		var command = new CancelChallengeCommand(firstChallenge.Id, firstChallenge.OwnerId);
 
 		// Act
 		var result = await useCase.HandleAsync(command);
@@ -54,7 +56,7 @@ public class CancelChallengeUseCaseTests : BaseChallengeUseCaseTests
 	{
 		// Arrange
 		var useCase = _mocker.CreateInstance<CancelChallengeUseCase>();
-		var command = new CancelChallengeCommand(Guid.NewGuid());
+		var command = new CancelChallengeCommand(Guid.NewGuid(), MockData.UserId1);
 
 		// Act
 		var result = await useCase.HandleAsync(command);
@@ -65,6 +67,43 @@ public class CancelChallengeUseCaseTests : BaseChallengeUseCaseTests
 		Assert.Equal(Messages.ChallengeNotFound, result.GetMessage());
 
 		_mock.ChallengeRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
+		_mock.ChallengeRepository.Verify(repo => repo.UpdateAsync(It.IsAny<Challenge>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task Test_CancelChallengeUseCase_MemberWhoIsNotOwner_ShouldReturnForbidden()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<CancelChallengeUseCase>();
+		var challenge = _mock.Challenges.First(challenge => challenge.Id == MockData.PrivateFinishedChallengeId4_WithUserId2ActiveAndUserId3Blocked);
+		var command = new CancelChallengeCommand(challenge.Id, MockData.UserId2);
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsRejected());
+		Assert.Equal(Messages.OnlyOwnerCanCancelChallenge, result.GetMessage());
+		Assert.Equal((int)RejectionType.Forbidden, result.GetStatusCode());
+
+		_mock.ChallengeRepository.Verify(repo => repo.UpdateAsync(It.IsAny<Challenge>()), Times.Never);
+		_mock.ChallengeMemberRepository.Verify(repo => repo.DeleteAsync(It.IsAny<ChallengeMember>()), Times.Never);
+		_mocker.GetMock<IChallengeFinancesProcessor>().Verify(processor => processor.ProcessAsync(It.IsAny<Guid>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task Test_CancelChallengeUseCase_Stranger_ShouldReturnForbidden()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<CancelChallengeUseCase>();
+		var command = new CancelChallengeCommand(MockData.PrivateFinishedChallengeId4_WithUserId2ActiveAndUserId3Blocked, MockData.UserId6);
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsRejected());
+		Assert.Equal((int)RejectionType.Forbidden, result.GetStatusCode());
 		_mock.ChallengeRepository.Verify(repo => repo.UpdateAsync(It.IsAny<Challenge>()), Times.Never);
 	}
 }

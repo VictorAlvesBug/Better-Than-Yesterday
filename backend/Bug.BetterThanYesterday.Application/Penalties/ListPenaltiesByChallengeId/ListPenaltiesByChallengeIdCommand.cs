@@ -10,6 +10,8 @@ public sealed class ListPenaltiesByChallengeIdCommand : ICommand
 	}
 
 	public Guid ChallengeId { get; }
+	public Guid RequesterId { get; init; }
+	public bool IsPlatformAdmin { get; init; }
 
 	public void Validate()
 	{

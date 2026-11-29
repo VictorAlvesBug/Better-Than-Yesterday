@@ -1,3 +1,4 @@
+using Bug.BetterThanYesterday.Application.Challenges;
 using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
 using Bug.BetterThanYesterday.Domain.CheckIns;
 using Bug.BetterThanYesterday.Domain.CheckIns.Entities;
@@ -29,12 +30,15 @@ public sealed class GetCheckInByIdUseCase(
 			if (checkIn is null)
 				return Result.Rejected(Messages.CheckInNotFound, RejectionType.NotFound);
 
-			await CheckInStatusResolver.ConsolidateClosedWindowCheckInsAsync([checkIn], checkInRepository);
-
 			var challenge = await challengeRepository.GetByIdAsync(checkIn.ChallengeId);
 
 			if (challenge is null)
 				return Result.Rejected(Messages.ChallengeNotFound, RejectionType.NotFound);
+
+			if (!await ChallengeAccess.CanReadAsync(challengeMemberRepository, challenge, command.RequesterId, command.IsPlatformAdmin))
+				return Result.Rejected(Messages.ChallengeContentIsForParticipants, RejectionType.Forbidden);
+
+			await CheckInStatusResolver.ConsolidateClosedWindowCheckInsAsync([checkIn], checkInRepository);
 
 			var habit = await habitRepository.GetByIdAsync(challenge.HabitId);
 

@@ -31,7 +31,14 @@ public class ChallengeMembersController(
 	[HttpGet("Challenges/{challengeId}/Users")]
 	public async Task<IActionResult> GetByChallengeId(Guid challengeId)
 	{
-		var command = new GetChallengeWithMembersByChallengeIdCommand(challengeId);
+		if (AuthHttp.RequireActor(User, out var requesterId) is { } denied)
+			return denied;
+
+		var command = new GetChallengeWithMembersByChallengeIdCommand(challengeId)
+		{
+			RequesterId = requesterId,
+			IsPlatformAdmin = AuthHttp.IsPlatformAdmin(User)
+		};
 		var result = await getChallengeWithMembersByChallengeIdUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())
@@ -46,7 +53,14 @@ public class ChallengeMembersController(
 	[HttpGet("Users/{userId}/Challenges")]
 	public async Task<IActionResult> GetByUserId(Guid userId)
 	{
-		var command = new GetUserWithChallengesByUserIdCommand(userId);
+		if (AuthHttp.RequireActor(User, out var requesterId) is { } denied)
+			return denied;
+
+		var command = new GetUserWithChallengesByUserIdCommand(userId)
+		{
+			RequesterId = requesterId,
+			IsPlatformAdmin = AuthHttp.IsPlatformAdmin(User)
+		};
 		var result = await getUserWithChallengesByUserIdUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())
@@ -63,7 +77,14 @@ public class ChallengeMembersController(
 	//[HttpGet("Users/{userId}/Challenges/{challengeId}")]
 	public async Task<IActionResult> GetByChallengeIdAndUserId(Guid challengeId, Guid userId)
 	{
-		var command = new GetChallengeMemberDetailsCommand(challengeId, userId);
+		if (AuthHttp.RequireActor(User, out var requesterId) is { } denied)
+			return denied;
+
+		var command = new GetChallengeMemberDetailsCommand(challengeId, userId)
+		{
+			RequesterId = requesterId,
+			IsPlatformAdmin = AuthHttp.IsPlatformAdmin(User)
+		};
 		var result = await getChallengeMemberDetailsUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())

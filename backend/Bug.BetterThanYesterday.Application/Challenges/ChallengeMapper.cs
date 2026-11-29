@@ -23,6 +23,7 @@ internal static class ChallengeMapper
 		DaysOffPerWeek = challenge.DaysOffPerWeek,
 		PenaltyValue = challenge.PenaltyValue,
 		CoverPhotoUrl = challenge.CoverPhotoUrl,
+		MemberCount = memberCount,
 		CreatedAt = challenge.CreatedAt
 	};
 }

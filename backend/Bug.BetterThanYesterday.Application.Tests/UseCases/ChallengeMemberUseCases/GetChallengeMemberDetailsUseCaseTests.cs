@@ -1,5 +1,6 @@
 using Bug.BetterThanYesterday.Application.ChallengeMembers;
 using Bug.BetterThanYesterday.Application.ChallengeMembers.GetChallengeMemberDetails;
+using Bug.BetterThanYesterday.Application.Mocks;
 using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
 using Bug.BetterThanYesterday.Domain.Challenges.ValueObjects;
 using Bug.BetterThanYesterday.Domain.Strings;
@@ -21,7 +22,10 @@ public class GetChallengeMemberDetailsUseCaseTests : BaseChallengeMemberUseCaseT
 		var command = new GetChallengeMemberDetailsCommand(
 			firstChallengeMember.ChallengeId,
 			firstChallengeMember.UserId
-		);
+		)
+		{
+			RequesterId = firstChallengeMember.UserId
+		};
 
 		// Act
 		var result = await useCase.HandleAsync(command);
@@ -69,7 +73,14 @@ public class GetChallengeMemberDetailsUseCaseTests : BaseChallengeMemberUseCaseT
 		var command = new GetChallengeMemberDetailsCommand(
 			challenge.Id,
 			nonMember.Id
+<<<<<<< HEAD
 		);
+=======
+		)
+		{
+			RequesterId = challenge.OwnerId
+		};
+>>>>>>> feature/autorizacao-desafio
 
 		// Act
 		var result = await useCase.HandleAsync(command);
@@ -82,5 +93,50 @@ public class GetChallengeMemberDetailsUseCaseTests : BaseChallengeMemberUseCaseT
 		_mock.ChallengeMemberRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
 		_mock.ChallengeRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
 		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.AtLeastOnce);
+<<<<<<< HEAD
+=======
+	}
+
+	[Fact]
+	public async Task Test_GetChallengeMemberDetailsUseCase_StrangerAskingForMember_ShouldReturnForbidden()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<GetChallengeMemberDetailsUseCase>();
+		var command = new GetChallengeMemberDetailsCommand(
+			MockData.PrivateFinishedChallengeId4_WithUserId2ActiveAndUserId3Blocked,
+			MockData.UserId2)
+		{
+			RequesterId = MockData.UserId6
+		};
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsRejected());
+		Assert.Equal(Messages.ChallengeContentIsForParticipants, result.GetMessage());
+		Assert.Equal((int)RejectionType.Forbidden, result.GetStatusCode());
+		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Never);
+>>>>>>> feature/autorizacao-desafio
+	}
+
+	[Fact]
+	public async Task Test_GetChallengeMemberDetailsUseCase_OwnerWhoIsNotMemberAskingForMember_ShouldReturnSuccess()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<GetChallengeMemberDetailsUseCase>();
+		var command = new GetChallengeMemberDetailsCommand(
+			MockData.PrivateFinishedChallengeId4_WithUserId2ActiveAndUserId3Blocked,
+			MockData.UserId2)
+		{
+			RequesterId = MockData.UserId1
+		};
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsSuccess());
+		Assert.Equal(MockData.UserId2, Assert.IsType<Result<ChallengeMemberDetailsModel>>(result).Data.User.Id);
 	}
 }

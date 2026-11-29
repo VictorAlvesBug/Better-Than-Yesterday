@@ -62,7 +62,10 @@ public class ChallengesController(
 		if (AuthHttp.RequireActor(User, out var actorId) is { } denied)
 			return denied;
 
-		var command = new GetChallengeRankingCommand(challengeId, actorId);
+		var command = new GetChallengeRankingCommand(challengeId, actorId)
+		{
+			IsPlatformAdmin = AuthHttp.IsPlatformAdmin(User)
+		};
 		var result = await getChallengeRankingUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())
@@ -115,7 +118,10 @@ public class ChallengesController(
 	[HttpDelete("{challengeId}")]
 	public async Task<IActionResult> Cancel(Guid challengeId)
 	{
-		var command = new CancelChallengeCommand(challengeId);
+		if (AuthHttp.RequireActor(User, out var requesterId) is { } denied)
+			return denied;
+
+		var command = new CancelChallengeCommand(challengeId, requesterId);
 		var result = await cancelChallengeUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())

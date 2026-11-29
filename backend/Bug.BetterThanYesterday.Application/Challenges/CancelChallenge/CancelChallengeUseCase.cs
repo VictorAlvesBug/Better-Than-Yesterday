@@ -29,6 +29,9 @@ public class CancelChallengeUseCase(
 			if (challenge is null)
 				return Result.Rejected(Messages.ChallengeNotFound, RejectionType.NotFound);
 
+			if (challenge.OwnerId != command.RequesterId)
+				return Result.Rejected(Messages.OnlyOwnerCanCancelChallenge, RejectionType.Forbidden);
+
 			var habit = await habitRepository.GetByIdAsync(challenge.HabitId);
 
 			if (habit is null)

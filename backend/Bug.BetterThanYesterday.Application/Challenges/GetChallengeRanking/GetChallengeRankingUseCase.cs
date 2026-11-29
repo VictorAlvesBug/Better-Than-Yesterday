@@ -11,6 +11,7 @@ using Bug.BetterThanYesterday.Domain.Penalties.Entities;
 using Bug.BetterThanYesterday.Domain.ChallengeMembers;
 using Bug.BetterThanYesterday.Domain.ChallengeMembers.ValueObjects;
 using Bug.BetterThanYesterday.Domain.Challenges;
+using Bug.BetterThanYesterday.Domain.Challenges.ValueObjects;
 using Bug.BetterThanYesterday.Domain.Penalties.ValueObjects;
 using Bug.BetterThanYesterday.Domain.Strings;
 using Bug.BetterThanYesterday.Domain.Users;
@@ -32,6 +33,11 @@ public sealed class GetChallengeRankingUseCase(
         try
         {
             command.Validate();
+
+            var accessResult = await CheckAccessAsync(command);
+
+            if (accessResult is not null)
+                return accessResult;
 
             await challengeDayClosureProcessor.ProcessChallengeAsync(command.ChallengeId);
             await challengeFinancesProcessor.ProcessAsync(command.ChallengeId);
@@ -149,6 +155,24 @@ public sealed class GetChallengeRankingUseCase(
         {
             return Result.Rejected(ex.Message);
         }
+    }
+
+    // Ranking de desafio público é vitrine (botão "Ver" do app); o privado segue a regra de acesso.
+    private async Task<IResult?> CheckAccessAsync(GetChallengeRankingCommand command)
+    {
+        var challenge = await challengeRepository.GetByIdAsync(command.ChallengeId);
+
+        if (challenge is null)
+            return Result.Rejected(Messages.ChallengeNotFound, RejectionType.NotFound);
+
+        if (challenge.Type == ChallengeType.Public)
+            return null;
+
+        var requesterId = command.UserId ?? Guid.Empty;
+
+        return await ChallengeAccess.CanReadAsync(challengeMemberRepository, challenge, requesterId, command.IsPlatformAdmin)
+            ? null
+            : Result.Rejected(Messages.ChallengeContentIsForParticipants, RejectionType.Forbidden);
     }
 
     public static int CalculateStreak(

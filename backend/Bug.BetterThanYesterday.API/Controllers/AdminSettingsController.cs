@@ -1,4 +1,5 @@
-﻿using Bug.BetterThanYesterday.Application.AdminSettings;
+﻿using Bug.BetterThanYesterday.API.DevelopmentOnly;
+using Bug.BetterThanYesterday.Application.AdminSettings;
 using Bug.BetterThanYesterday.Application.AdminSettings.DeleteMockData;
 using Bug.BetterThanYesterday.Application.AdminSettings.MoveInTime;
 using Bug.BetterThanYesterday.Application.AdminSettings.PersistMockData;
@@ -17,6 +18,7 @@ public class AdminSettingsController(
 	IUseCase<DeleteMockDataCommand> deleteMockDataUseCase)
 	: ControllerBase
 {
+	[DevelopmentOnly]
 	[HttpPatch(nameof(MoveInTime))]
 	[HttpPatch($"~/testapi/[controller]/{nameof(MoveInTime)}")]
 	public async Task<IActionResult> MoveInTime([FromBody] MoveInTimeCommand command)

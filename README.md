@@ -57,6 +57,10 @@ Swagger: `http://localhost:5018/swagger`
 | POST | `/api/Uploads/PresignedUrl` | Devolve `{ uploadUrl, fileUrl }` para upload PUT no S3 |
 | POST | `/api/CheckIns/{checkInId}/Reviews` | Adiciona uma review a um check-in |
 
+### Rotas só de Development
+
+Todas as rotas `/testapi/*` (incluindo `PersistMockData` e `DeleteMockData`) e `PATCH /api/AdminSettings/MoveInTime` só respondem com `ASPNETCORE_ENVIRONMENT=Development` (o perfil padrão do `launchSettings.json`). Em outro ambiente devolvem 404. `MoveInTime` continua exigindo o admin da plataforma.
+
 ### CORS (Development)
 
 Libera o servidor de desenvolvimento do Expo (`localhost`, `127.0.0.1` e origens na rede `192.168.*`).

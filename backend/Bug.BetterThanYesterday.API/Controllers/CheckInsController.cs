@@ -28,7 +28,14 @@ public class CheckInsController(
 	[HttpGet("{checkInId}")]
 	public async Task<IActionResult> GetById(Guid checkInId)
 	{
-		var command = new GetCheckInByIdCommand(checkInId);
+		if (AuthHttp.RequireActor(User, out var requesterId) is { } denied)
+			return denied;
+
+		var command = new GetCheckInByIdCommand(checkInId)
+		{
+			RequesterId = requesterId,
+			IsPlatformAdmin = AuthHttp.IsPlatformAdmin(User)
+		};
 		var result = await getCheckInByIdUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())
@@ -41,8 +48,20 @@ public class CheckInsController(
 	}
 
 	[HttpGet]
-	public async Task<IActionResult> ListByFilter([FromQuery] ListCheckInsByFilterCommand command)
+	public async Task<IActionResult> ListByFilter([FromQuery] ListCheckInsByFilterCommand filter)
 	{
+		if (AuthHttp.RequireActor(User, out var requesterId) is { } denied)
+			return denied;
+
+		var command = new ListCheckInsByFilterCommand
+		{
+			ChallengeId = filter.ChallengeId,
+			UserId = filter.UserId,
+			Date = filter.Date,
+			Status = filter.Status,
+			RequesterId = requesterId,
+			IsPlatformAdmin = AuthHttp.IsPlatformAdmin(User)
+		};
 		var result = await listCheckInsByFilterUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())

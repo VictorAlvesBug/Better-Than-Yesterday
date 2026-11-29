@@ -123,6 +123,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseRouting();
+app.UseMiddleware<Bug.BetterThanYesterday.API.DevelopmentOnly.DevelopmentOnlyRoutesMiddleware>();
+
 app.UseAuthentication();
 app.UseAuthorization();
 

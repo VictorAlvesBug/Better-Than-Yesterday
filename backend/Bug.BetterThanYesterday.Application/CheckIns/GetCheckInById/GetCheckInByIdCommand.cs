@@ -8,6 +8,8 @@ public class GetCheckInByIdCommand : ICommand
     public GetCheckInByIdCommand(Guid checkInId) => CheckInId = checkInId;
 
 	public Guid CheckInId { get; init; }
+	public Guid RequesterId { get; init; }
+	public bool IsPlatformAdmin { get; init; }
 
 	public void Validate()
 	{
