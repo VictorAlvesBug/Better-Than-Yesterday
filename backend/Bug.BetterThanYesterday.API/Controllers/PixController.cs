@@ -8,23 +8,36 @@ namespace Bug.BetterThanYesterday.API.Controllers;
 [Route("api/[controller]")]
 [Route("testapi/[controller]")]
 [ApiController]
-public class PixController(IUseCase<ConfirmPixPaymentCommand> confirmPixPaymentUseCase) : ControllerBase
+public class PixController(
+	IUseCase<ConfirmPixPaymentCommand> confirmPixPaymentUseCase,
+	ILogger<PixController> logger) : ControllerBase
 {
 	[AllowAnonymous]
 	[HttpPost("Webhook")]
-	public async Task<IActionResult> Webhook([FromBody] PixWebhookRequest request)
+	public async Task<IActionResult> Webhook(
+		[FromHeader(Name = "asaas-access-token")] string? accessToken,
+		[FromBody] PixWebhookRequest request)
 	{
 		var result = await confirmPixPaymentUseCase.HandleAsync(new ConfirmPixPaymentCommand
 		{
-			ExternalPaymentId = request.ExternalPaymentId
+			AuthToken = accessToken,
+			EventId = request.Id ?? string.Empty,
+			Event = request.Event ?? string.Empty,
+			PaymentReference = request.Payment?.ExternalReference,
+			PaymentValue = request.Payment?.Value
 		});
 
-		if (result.IsSuccess())
-			return Ok(result);
+		if (result.IsFailure())
+			return StatusCode(StatusCodes.Status500InternalServerError, result);
 
+		if (result.GetStatusCode() == StatusCodes.Status401Unauthorized)
+			return Unauthorized(result);
+
+		// O Asaas pausa a fila depois de 15 respostas diferentes de 200; rejeição de negócio vira log.
 		if (result.IsRejected())
-			return StatusCode(result.GetStatusCode(), result);
+			logger.LogWarning("Webhook Pix {EventId} ({Event}) não quitou multa: {Reason}",
+				request.Id, request.Event, result.GetMessage());
 
-		return StatusCode(StatusCodes.Status500InternalServerError, result);
+		return Ok(result);
 	}
 }

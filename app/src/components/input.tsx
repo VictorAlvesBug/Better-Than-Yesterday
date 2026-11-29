@@ -5,10 +5,10 @@ import {
   View
 } from 'react-native';
 import { twMerge } from 'tailwind-merge';
-import { formatPhoneNumber } from '../utils/numberUtils';
+import { formatCpf, formatPhoneNumber } from '../utils/numberUtils';
 import Icon from './icon';
 
-type InputType = 'email' | 'nickname' | 'pix-key' | 'phone-number' | 'default';
+type InputType = 'email' | 'nickname' | 'pix-key' | 'phone-number' | 'cpf' | 'default';
 
 type IconPosition = 'top' | 'right' | 'bottom' | 'left';
 
@@ -128,6 +128,13 @@ function getKeyboardTypeProps(
         autoComplete: 'tel',
         textContentType: 'telephoneNumber',
         maxLength: 15
+      };
+
+    case 'cpf':
+      return {
+        onChangeText: (text) => onChange(formatCpf(text)),
+        keyboardType: 'number-pad',
+        maxLength: 14
       };
 
     case 'default':

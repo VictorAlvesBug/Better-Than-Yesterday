@@ -42,6 +42,26 @@ Região e nomes dos bancos já estão em `backend/Bug.BetterThanYesterday.API/ap
 
 Não commite connection string nem chaves.
 
+### Pix de multa (Asaas)
+
+Em `Development` a API usa um gateway falso (`DevPixGateway`) e não chama o Asaas. Fora de `Development` as cobranças de multa vão para o Asaas e estas variáveis passam a valer:
+
+```powershell
+$env:ASAAS_API_KEY = '$aact_hmlg_...'                      # chave do Asaas (sandbox começa com $aact_hmlg_, produção com $aact_prod_)
+$env:ASAAS_BASE_URL = "https://api-sandbox.asaas.com/v3"   # produção: https://api.asaas.com/v3 (padrão: sandbox)
+$env:ASAAS_WEBHOOK_TOKEN = "um-segredo-de-32-a-255-caracteres-sem-espacos"
+```
+
+Use aspas simples na chave: o `$` do começo seria lido como variável pelo PowerShell. Sem `ASAAS_API_KEY` a API sobe, mas gerar Pix devolve erro. Sem `ASAAS_WEBHOOK_TOKEN` todo webhook recebe 401.
+
+Cadastre o webhook no painel do Asaas (Integrações > Webhooks) ou pela API, no mesmo ambiente da chave:
+
+- URL: `https://SEU-HOST/api/Pix/Webhook`
+- Evento: `PAYMENT_RECEIVED` (os demais são aceitos com 200 e ignorados; `PAYMENT_CONFIRMED` não quita a multa)
+- Token de autenticação (`authToken`): o mesmo valor de `ASAAS_WEBHOOK_TOKEN`, com 32 a 255 caracteres, sem espaços e diferente da API key. O Asaas manda esse valor no header `asaas-access-token`.
+
+O CPF do pagador é pedido só no primeiro Pix de multa: o app envia `taxId` em `POST /api/Challenges/{challengeId}/Penalties/{penaltyId}/Pix`, a API cria o cliente no Asaas e guarda o CPF e o id do cliente (`cus_...`) no usuário.
+
 ### Subir a API
 
 ```powershell
@@ -56,6 +76,8 @@ Swagger: `http://localhost:5018/swagger`
 |--------|---------|-----------|
 | POST | `/api/Uploads` | Recebe a foto em `multipart/form-data` (campo `photo`, JPG/PNG/WEBP/HEIC, até 5 MB), grava em `uploads/{userId}/` no S3 e devolve `{ fileUrl }` |
 | POST | `/api/CheckIns/{checkInId}/Reviews` | Adiciona uma review a um check-in |
+| POST | `/api/Challenges/{challengeId}/Penalties/{penaltyId}/Pix` | Gera o Pix da multa (`{ taxId? }`); devolve `{ copyAndPaste, qrCodeImageBase64, expiresAt, amount }` |
+| POST | `/api/Pix/Webhook` | Webhook do Asaas (sem login; exige o header `asaas-access-token`) |
 
 ### Rotas só de Development
 

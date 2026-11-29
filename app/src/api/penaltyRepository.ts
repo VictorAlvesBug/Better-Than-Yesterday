@@ -1,4 +1,4 @@
-import { Penalty } from '@/types/penalty.type';
+import { Penalty, PixCharge } from '@/types/penalty.type';
 import { mapPenaltyFromApi } from '../utils/apiMappers';
 import { backendApi } from '../utils/apiUtils';
 
@@ -18,8 +18,8 @@ export default function createPenaltyRepository() {
     return mapPenaltyFromApi(penalty);
   };
 
-  const createPixCharge = async (challengeId: string, penaltyId: string) => {
-    return backendApi.createPixCharge(challengeId, penaltyId);
+  const createPixCharge = async (challengeId: string, penaltyId: string, taxId?: string): Promise<PixCharge> => {
+    return backendApi.createPixCharge(challengeId, penaltyId, taxId);
   };
 
   return { listByChallengeId, listByChallengeMember, pay, createPixCharge };

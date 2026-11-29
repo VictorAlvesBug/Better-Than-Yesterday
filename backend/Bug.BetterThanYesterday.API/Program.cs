@@ -60,6 +60,7 @@ builder.Services.AddScoped<IMongoDatabase>(sp =>
 builder.Services.AddTransient<ExceptionHandlingMiddleware>();
 
 builder.Services.AddInfrastructureServices();
+builder.Services.AddPixGateway(useDevGateway: builder.Environment.IsDevelopment());
 builder.Services.AddApplicationServices();
 builder.Services.Configure<Bug.BetterThanYesterday.Application.Reports.CreateCheckInReport.PlatformAdminOptions>(
 	builder.Configuration.GetSection(Bug.BetterThanYesterday.Application.Reports.CreateCheckInReport.PlatformAdminOptions.SectionName));

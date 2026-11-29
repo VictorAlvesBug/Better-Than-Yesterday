@@ -41,6 +41,7 @@ public class DependencyInjectionTests
 		services.AddSingleton(db);
 
 		services.AddInfrastructureServices();
+		services.AddPixGateway(useDevGateway: false);
 		services.AddApplicationServices();
 
 		var provider = services.BuildServiceProvider(validateScopes: true);

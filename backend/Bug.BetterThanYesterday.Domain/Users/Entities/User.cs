@@ -14,6 +14,8 @@ public class User : Entity
 	public PhoneNumber PhoneNumber { get; set; }
 	public PixKey PixKey { get; set; }
 	public string? GoogleSub { get; private set; }
+	public TaxIdentification? TaxIdentification { get; private set; }
+	public string? PaymentCustomerId { get; private set; }
 
 	private User(
 		Guid id,
@@ -110,7 +112,9 @@ public class User : Entity
 		string pixKey,
 		string pixKeyType,
 		DateTime createdAt,
-		string? googleSub = null)
+		string? googleSub = null,
+		string? taxId = null,
+		string? paymentCustomerId = null)
 	{
 		if (id == Guid.Empty)
 			throw new ArgumentNullException(nameof(id), Messages.EnterUserId);
@@ -136,7 +140,7 @@ public class User : Entity
 		if (createdAt == DateTime.MinValue)
 			throw new ArgumentNullException(nameof(createdAt), Messages.EnterUserCreationDate);
 
-		return new User(
+		var user = new User(
 			id,
 			name,
 			email,
@@ -147,6 +151,30 @@ public class User : Entity
 			pixKeyType,
 			createdAt,
 			googleSub);
+
+		if (!string.IsNullOrWhiteSpace(taxId))
+			user.AssignTaxIdentification(taxId);
+
+		if (!string.IsNullOrWhiteSpace(paymentCustomerId))
+			user.AssignPaymentCustomer(paymentCustomerId);
+
+		return user;
+	}
+
+	public void AssignTaxIdentification(string taxId)
+	{
+		if (!TaxIdentification.TryCreate(taxId, out var taxIdentification, out var errorMessage))
+			throw new ArgumentException(errorMessage, nameof(taxId));
+
+		TaxIdentification = taxIdentification;
+	}
+
+	public void AssignPaymentCustomer(string paymentCustomerId)
+	{
+		if (string.IsNullOrWhiteSpace(paymentCustomerId))
+			throw new ArgumentException(Messages.EnterPaymentCustomerId, nameof(paymentCustomerId));
+
+		PaymentCustomerId = paymentCustomerId.Trim();
 	}
 
 	public void AssignGoogleSub(string googleSub)

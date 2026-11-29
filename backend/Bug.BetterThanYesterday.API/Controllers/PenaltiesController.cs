@@ -89,7 +89,6 @@ public class PenaltiesController(
 	[HttpPost("Challenges/{challengeId}/Penalties/{penaltyId}/Pix")]
 	public async Task<IActionResult> CreatePixCharge(Guid challengeId, Guid penaltyId, [FromBody] CreatePixChargeRequest? request)
 	{
-		_ = request;
 		if (AuthHttp.RequireActor(User, out var userId) is { } denied)
 			return denied;
 
@@ -97,7 +96,8 @@ public class PenaltiesController(
 		{
 			ChallengeId = challengeId,
 			PenaltyId = penaltyId,
-			UserId = userId
+			UserId = userId,
+			TaxId = request?.TaxId
 		};
 		var result = await createPixChargeUseCase.HandleAsync(command);
 

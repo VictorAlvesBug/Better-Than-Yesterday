@@ -1,3 +1,4 @@
+import { PixCharge } from '@/types/penalty.type';
 import { api } from '@/src/utils/apiClient';
 import { API_URL } from '@/src/utils/constants';
 import axios from 'axios';
@@ -308,10 +309,10 @@ export const backendApi = {
       {}
     ),
 
-  createPixCharge: (challengeId: string, penaltyId: string) =>
-    postData<Record<string, never>, { externalId: string; copyAndPaste: string; amount: number }>(
+  createPixCharge: (challengeId: string, penaltyId: string, taxId?: string) =>
+    postData<{ taxId?: string }, PixCharge>(
       `${API_URL}/Challenges/${challengeId}/Penalties/${penaltyId}/Pix`,
-      {}
+      taxId ? { taxId } : {}
     ),
 
   updateChallengePeriod: (challengeId: string, body: { ownerId: string; startsAt: string; endsAt: string }) =>

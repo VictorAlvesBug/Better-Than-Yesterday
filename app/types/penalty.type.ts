@@ -31,3 +31,10 @@ export type Penalty = z.infer<typeof penaltySchema>;
 export type PenaltyEnriched = Penalty & {
   userName?: string;
 };
+
+export type PixCharge = {
+  copyAndPaste: string;
+  qrCodeImageBase64?: string | null;
+  expiresAt?: string | null;
+  amount: number;
+};

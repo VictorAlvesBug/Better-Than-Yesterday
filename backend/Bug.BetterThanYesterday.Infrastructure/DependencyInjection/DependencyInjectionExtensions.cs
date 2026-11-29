@@ -20,6 +20,7 @@ using Bug.BetterThanYesterday.Infrastructure.Payments;
 using Bug.BetterThanYesterday.Infrastructure.Persistence.Reports;
 using Bug.BetterThanYesterday.Infrastructure.Persistence.Ledger;
 using Bug.BetterThanYesterday.Infrastructure.Persistence.Notifications;
+using Bug.BetterThanYesterday.Infrastructure.Persistence.Payments;
 using Bug.BetterThanYesterday.Domain.Users;
 using Bug.BetterThanYesterday.Domain.Users.Entities;
 using Bug.BetterThanYesterday.Domain.Uploads;
@@ -95,7 +96,24 @@ public static class DependencyInjectionExtensions
 		services.AddScoped<IUserNotificationRepository, UserNotificationRepository>();
 		services.AddScoped<IRepository<UserNotification>>(sp => sp.GetRequiredService<IUserNotificationRepository>());
 
-		services.AddScoped<IPixGateway, DevPixGateway>();
+		services.AddScoped<IPixWebhookEventRepository, PixWebhookEventRepository>();
+
+		return services;
+	}
+
+	public static IServiceCollection AddPixGateway(this IServiceCollection services, bool useDevGateway)
+	{
+		services.AddSingleton(_ => AsaasConfig.FromEnvironment());
+		services.AddSingleton<IPixWebhookTokenValidator, AsaasWebhookTokenValidator>();
+
+		if (useDevGateway)
+		{
+			services.AddScoped<IPixGateway, DevPixGateway>();
+			return services;
+		}
+
+		services.AddHttpClient<IPixGateway, AsaasPixGateway>(client =>
+			client.DefaultRequestHeaders.UserAgent.ParseAdd("BetterThanYesterday/1.0"));
 
 		return services;
 	}
@@ -111,6 +129,7 @@ public static class DependencyInjectionExtensions
 		services.AddScoped(sp => sp.GetRequiredService<IMongoDatabase>().GetCollection<CheckInReportDocument>("checkin_reports"));
 		services.AddScoped(sp => sp.GetRequiredService<IMongoDatabase>().GetCollection<LedgerEntryDocument>("ledger_entries"));
 		services.AddScoped(sp => sp.GetRequiredService<IMongoDatabase>().GetCollection<UserNotificationDocument>("notifications"));
+		services.AddScoped(sp => sp.GetRequiredService<IMongoDatabase>().GetCollection<PixWebhookEventDocument>("pix_webhook_events"));
 
 		return services;
 	}
