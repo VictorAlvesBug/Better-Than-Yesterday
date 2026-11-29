@@ -87,9 +87,6 @@ public static class Messages
     public const string PenaltyNotFound = "Essa multa sumiu do mapa";
     public const string PenaltyAlreadyPaid = "Essa multa já foi paga";
     public const string EnterExternalPaymentId = "Faltou o identificador do pagamento";
-    public const string PixChargeSuccessfullyCreated = "PIX gerado. Paga e segue no jogo";
-    public const string PixPaymentConfirmed = "PIX confirmado. Multa quitada!";
-    public const string OnlyPenaltyOwnerCanCreatePixCharge = "Só quem tomou a multa pode gerar o PIX";
     public const string NotificationsSuccessfullyFound = "Avisos encontrados";
     public const string PenaltySuccessfullyPaid = "Multa paga. De volta para o jogo";
     public const string PenaltiesSuccessfullyFound = "Multas encontradas";
@@ -179,5 +176,25 @@ public static class Messages
     public const string EnterUploadContentType = "Faltou o tipo do arquivo";
     public const string AwsConfigNotConfigured = "O cofre de fotos não está configurado";
     public const string PresignedUploadUrlSuccessfullyGenerated = "Caminho da foto liberado";
+    #endregion
+
+    #region Pix Asaas Messages
+    public const string PixChargeSuccessfullyCreated = "PIX gerado. Paga e segue no jogo";
+    public const string PixPaymentConfirmed = "PIX confirmado. Multa quitada!";
+    public const string OnlyPenaltyOwnerCanCreatePixCharge = "Só quem tomou a multa pode gerar o PIX";
+    public const string EnterCpfToPayWithPix = "Falta só o seu CPF para gerar o primeiro Pix. É só dessa vez!";
+    public const string PixCustomerRejected = "O banco não reconheceu esse CPF. Confere os números e tenta de novo";
+    public const string PixProviderUnavailable = "O Pix deu uma pausa. Tenta de novo em instantes";
+    public const string PixProviderNotConfigured = "O Pix ainda não está configurado no servidor";
+    public const string PixTransferNotAvailable = "O Pix de saída ainda não está disponível";
+    public const string EnterPaymentCustomerId = "Faltou o cadastro de pagamento";
+    public const string InvalidPixWebhookToken = "Token do webhook não confere";
+    public const string EnterPixWebhookEventId = "Faltou o ID do evento";
+    public const string EnterPixWebhookEvent = "Faltou o tipo do evento";
+    public const string EnterPixPaymentReference = "Faltou a referência do pagamento";
+    public const string PixWebhookEventAlreadyProcessed = "Evento já processado";
+    public const string PixWebhookEventIgnored = "Evento recebido, nada a fazer";
+    public const string PixPaymentAmountMismatch = "O valor pago não bate com o valor da multa";
+    public const string PixChargeDescription = "Multa do desafio Better Than Yesterday";
     #endregion
 }

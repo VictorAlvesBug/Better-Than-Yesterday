@@ -16,6 +16,8 @@ internal sealed class UserMapper : IDocumentMapper<User, UserDocument>
 		PixKey = user.PixKey.Value,
 		PixKeyType = user.PixKey.GetPixKeyType(),
 		GoogleSub = user.GoogleSub,
+		TaxId = user.TaxIdentification?.Value,
+		PaymentCustomerId = user.PaymentCustomerId,
 		CreatedAt = user.CreatedAt,
 	};
 
@@ -29,5 +31,7 @@ internal sealed class UserMapper : IDocumentMapper<User, UserDocument>
 		document.PixKey,
 		document.PixKeyType,
 		document.CreatedAt,
-		document.GoogleSub);
+		document.GoogleSub,
+		document.TaxId,
+		document.PaymentCustomerId);
 }

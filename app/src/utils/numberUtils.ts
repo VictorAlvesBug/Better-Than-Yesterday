@@ -27,6 +27,18 @@ export function formatPhoneNumber(value: string) {
     return result;
 }
 
+export function formatCpf(value: string) {
+    const digits = getDigits(value).slice(0, 11);
+    return digits
+        .replace(/^(\d{3})(\d)/, '$1.$2')
+        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+        .replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+}
+
+export function getDigits(value: string) {
+    return value.replace(/\D/g, '');
+}
+
 export function formatInteger(value: number) {
     return getIntegerFormatter({ value, showWholeNumber: false, useCompact: false })
         .format(value);

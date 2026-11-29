@@ -2,6 +2,7 @@ namespace Bug.BetterThanYesterday.Domain.Payments;
 
 public interface IPixGateway
 {
-	Task<PixChargeResult> CreateChargeAsync(decimal amount, string description, Guid referenceId);
+	Task<string> CreateCustomerAsync(PixCustomer customer);
+	Task<PixChargeResult> CreateChargeAsync(PixChargeRequest request);
 	Task<PixTransferResult> SendAsync(string pixKey, decimal amount, string description);
 }

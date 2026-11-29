@@ -12,4 +12,6 @@ public class UserDocument : Document
 	public string PixKey { get; set; }
 	public string PixKeyType { get; set; }
 	public string? GoogleSub { get; set; }
+	public string? TaxId { get; set; }
+	public string? PaymentCustomerId { get; set; }
 }

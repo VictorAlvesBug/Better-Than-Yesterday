@@ -11,6 +11,7 @@ import { Button } from './button';
 import CheckinWithReviewsCard from './checkin-with-reviews-card';
 import DaysOffCard from './days-off-card';
 import PenaltiesCard from './penalties-card';
+import PixPaymentCard from './pix-payment-card';
 import GradientView from './gradient-view';
 import Icon from './icon';
 import ChallengeTrackerHeader from './challenge-tracker-header';
@@ -271,8 +272,7 @@ function RunningChallengeView({
   readOnly?: boolean;
   onUpdateCheckIn: (checkin: CheckinEnriched) => void;
 }) {
-  const [pixCode, setPixCode] = useState<string | null>(null);
-  const { penalty: penaltyRepository } = useRepositories();
+  const [pixPenaltyId, setPixPenaltyId] = useState<string | null>(null);
   const currentUser = ranking?.currentUser;
   const daysSinceStart = getDifferenceInDays(new Date(), challenge.startsAt);
   const totalDays = getDifferenceInDays(challenge.startsAt, challenge.endsAt);
@@ -384,17 +384,11 @@ function RunningChallengeView({
       {(isMemberBlocked || memberPenalties.some((p) => p.status === 'Pending')) && (
         <PenaltiesCard
           penalties={memberPenalties}
-          onPayWithPix={async (penaltyId) => {
-            const charge = await penaltyRepository.createPixCharge(challenge.id, penaltyId);
-            setPixCode(charge.copyAndPaste);
-          }}
+          onPayWithPix={setPixPenaltyId}
         />
       )}
-      {pixCode && (
-        <Card className="w-full gap-2">
-          <Text style={{ color: getColor('black') }} className="text-sm font-semibold">Pix copia e cola</Text>
-          <Text style={{ color: getColor('gray-3') }} className="text-xs">{pixCode}</Text>
-        </Card>
+      {pixPenaltyId && (
+        <PixPaymentCard key={pixPenaltyId} challengeId={challenge.id} penaltyId={pixPenaltyId} />
       )}
 
       <View className="mt-2 -mb-5">

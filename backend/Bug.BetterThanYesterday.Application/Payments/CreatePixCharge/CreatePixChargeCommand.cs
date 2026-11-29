@@ -8,6 +8,11 @@ public sealed class CreatePixChargeCommand : ICommand
 	public required Guid ChallengeId { get; init; }
 	public required Guid PenaltyId { get; init; }
 	public required Guid UserId { get; init; }
+	public string? TaxId { get; init; }
+
+	public string? TaxIdDigits => string.IsNullOrWhiteSpace(TaxId)
+		? null
+		: new string(TaxId.Where(char.IsDigit).ToArray());
 
 	public void Validate()
 	{
