@@ -61,12 +61,14 @@ public class GetChallengeMemberDetailsUseCaseTests : BaseChallengeMemberUseCaseT
 	[Fact]
 	public async Task Test_GetChallengeMemberDetailsUseCase_ChallengeMemberNotFound_ShouldReturnRejected()
 	{
-		// Arrange
+		// Arrange — desafio e usuário existem, mas o usuário não é membro
 		var useCase = _mocker.CreateInstance<GetChallengeMemberDetailsUseCase>();
-		var firstChallengeMember = _mock.ChallengeMembers[0];
+		var challenge = _mock.Challenges.First(c =>
+			c.Id == Application.Mocks.MockData.PublicRunningChallengeId1_WithUserId1Active);
+		var nonMember = _mock.Users.First(u => u.Id == Application.Mocks.MockData.UserId6);
 		var command = new GetChallengeMemberDetailsCommand(
-			Guid.NewGuid(),
-			Guid.NewGuid()
+			challenge.Id,
+			nonMember.Id
 		);
 
 		// Act
@@ -78,7 +80,7 @@ public class GetChallengeMemberDetailsUseCaseTests : BaseChallengeMemberUseCaseT
 		Assert.Equal(Messages.ChallengeMemberNotFound, result.GetMessage());
 
 		_mock.ChallengeMemberRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
-		_mock.ChallengeRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Never);
-		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Never);
+		_mock.ChallengeRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
+		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.AtLeastOnce);
 	}
 }

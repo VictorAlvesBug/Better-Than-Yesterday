@@ -1,4 +1,5 @@
 using Bug.BetterThanYesterday.Application.DependencyInjection;
+using Bug.BetterThanYesterday.Application.Reports.CreateCheckInReport;
 using Bug.BetterThanYesterday.Domain.Configurations;
 using Bug.BetterThanYesterday.Infrastructure.Configurations;
 using Bug.BetterThanYesterday.Infrastructure.DependencyInjection;
@@ -32,6 +33,8 @@ public class DependencyInjectionTests
 		};
 		services.AddSingleton<IOptions<AwsConfig>>(Options.Create(awsCfg));
 		services.AddSingleton<IAwsConfig>(_ => awsCfg);
+
+		services.AddSingleton(Options.Create(new PlatformAdminOptions()));
 
 		// Mock do IMongoDatabase
 		var db = Substitute.For<IMongoDatabase>();

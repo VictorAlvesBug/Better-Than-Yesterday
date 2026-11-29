@@ -29,4 +29,10 @@
     <ProjectReference Include="..\Bug.BetterThanYesterday.Application\Bug.BetterThanYesterday.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="xunit.runner.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

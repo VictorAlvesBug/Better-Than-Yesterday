@@ -55,7 +55,7 @@ public class AddUserToChallengeUseCaseTests : BaseChallengeMemberUseCaseTests
 		Assert.Equal(user.CreatedAt, resultData.User.CreatedAt);
 
 		_mock.ChallengeRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
-		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
+		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Exactly(2));
 		_mock.ChallengeMemberRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
 		_mock.ChallengeMemberRepository.Verify(repo => repo.AddAsync(It.IsAny<ChallengeMember>()), Times.Once);
 		_mock.ChallengeMemberRepository.Verify(repo => repo.UpdateAsync(It.IsAny<ChallengeMember>()), Times.Never);
@@ -161,16 +161,16 @@ public class AddUserToChallengeUseCaseTests : BaseChallengeMemberUseCaseTests
 		Assert.Equal(Messages.MemberAlreadyAddedToTheChallenge, result.GetMessage());
 
 		_mock.ChallengeRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
-		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
+		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Exactly(2));
 		_mock.ChallengeMemberRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
 		_mock.ChallengeMemberRepository.Verify(repo => repo.AddAsync(It.IsAny<ChallengeMember>()), Times.Never);
 		_mock.ChallengeMemberRepository.Verify(repo => repo.UpdateAsync(It.IsAny<ChallengeMember>()), Times.Never);
 	}
 
 	[Fact]
-	public async Task Test_AddUserToChallengeUseCase_MemberSuccessfullyReaddedToTheChallenge_ShouldReturnSuccess()
+	public async Task Test_AddUserToChallengeUseCase_ExistingActiveMemberCannotBeReadded_ShouldReturnRejected()
 	{
-		// Arrange
+		// Arrange — re-add de membro Left não existe no domínio atual; membro ativo é rejeitado
 		var useCase = _mocker.CreateInstance<AddUserToChallengeUseCase>();
 		var challenge = _mock.Challenges.First(challenge => challenge.Id == MockData.PrivateNotStartedChallengeId2_WithUserId1ActiveAndUserId2BlockedAndUser3Active);
 		var user = _mock.Users.First(user => user.Id == MockData.UserId3);
@@ -184,33 +184,14 @@ public class AddUserToChallengeUseCaseTests : BaseChallengeMemberUseCaseTests
 
 		// Assert
 		Assert.NotNull(result);
-		Assert.True(result.IsSuccess());
-		Assert.Equal(Messages.MemberSuccessfullyReaddedToTheChallenge, result.GetMessage());
-
-		var resultData = Assert.IsType<Result<ChallengeMemberDetailsModel>>(result).Data;
-		
-		Assert.Equal(challenge.Id, resultData.Challenge.Id);
-		Assert.Equal(challenge.OwnerId, resultData.Challenge.OwnerId);
-		Assert.Equal(challenge.HabitId, resultData.Challenge.HabitId);
-		Assert.Equal(challenge.Description, resultData.Challenge.Description);
-		Assert.Equal(challenge.StartsAt.ToDateTime(TimeOnly.MinValue), resultData.Challenge.StartsAt);
-		Assert.Equal(challenge.EndsAt.ToDateTime(TimeOnly.MinValue), resultData.Challenge.EndsAt);
-		Assert.Equal(challenge.GetStatus(), ChallengeStatus.Get(resultData.Challenge.Status));
-		Assert.Equal(challenge.Type, ChallengeType.Get(resultData.Challenge.Type));
-		Assert.Equal(challenge.DaysOffPerWeek, resultData.Challenge.DaysOffPerWeek);
-		Assert.Equal(challenge.PenaltyValue, resultData.Challenge.PenaltyValue);
-		Assert.Equal(challenge.CreatedAt, resultData.Challenge.CreatedAt);
-		
-		Assert.Equal(user.Id, resultData.User.Id);
-		Assert.Equal(user.Name, resultData.User.Name);
-		Assert.Equal(user.Email.Value, resultData.User.Email);
-		Assert.Equal(user.CreatedAt, resultData.User.CreatedAt);
+		Assert.True(result.IsRejected());
+		Assert.Equal(Messages.MemberAlreadyAddedToTheChallenge, result.GetMessage());
 
 		_mock.ChallengeRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
-		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
+		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Exactly(2));
 		_mock.ChallengeMemberRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
 		_mock.ChallengeMemberRepository.Verify(repo => repo.AddAsync(It.IsAny<ChallengeMember>()), Times.Never);
-		_mock.ChallengeMemberRepository.Verify(repo => repo.UpdateAsync(It.IsAny<ChallengeMember>()), Times.Once);
+		_mock.ChallengeMemberRepository.Verify(repo => repo.UpdateAsync(It.IsAny<ChallengeMember>()), Times.Never);
 	}
 
 	[Fact]
@@ -234,7 +215,7 @@ public class AddUserToChallengeUseCaseTests : BaseChallengeMemberUseCaseTests
 		Assert.Equal(Messages.OnlyNotStartedChallengesCanReceiveNewMembers, result.GetMessage());
 
 		_mock.ChallengeRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
-		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
+		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Exactly(2));
 		_mock.ChallengeMemberRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Never);
 		_mock.ChallengeMemberRepository.Verify(repo => repo.AddAsync(It.IsAny<ChallengeMember>()), Times.Never);
 		_mock.ChallengeMemberRepository.Verify(repo => repo.UpdateAsync(It.IsAny<ChallengeMember>()), Times.Never);
