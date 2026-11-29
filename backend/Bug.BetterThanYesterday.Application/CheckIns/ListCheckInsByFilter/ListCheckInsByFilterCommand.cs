@@ -10,6 +10,8 @@ public class ListCheckInsByFilterCommand : ICommand
     public Guid? UserId { get; init; }
     public DateTime? Date { get; init; }
     public string? Status { get; init; }
+    public Guid RequesterId { get; init; }
+    public bool IsPlatformAdmin { get; init; }
     
 	public void Validate()
     {

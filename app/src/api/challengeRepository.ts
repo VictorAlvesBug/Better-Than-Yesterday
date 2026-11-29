@@ -1,5 +1,5 @@
-
 import { CreateChallenge, ManageChallengeMember, ChallengeEnriched, ChallengeMemberEnriched, ChallengeWithMembers, UserWithChallenges } from '@/types/challenge.type';
+import { apiErrorMessage, isForbiddenError } from '../utils/apiErrorUtils';
 import {
     mapChallengeFromApi,
     mapChallengeMemberEnrichedFromDetails,
@@ -9,11 +9,6 @@ import {
 import { backendApi, ListChallengesFilter } from '../utils/apiUtils';
 
 export default function createChallengeRepository() {
-    const oneChallengeWithEnrichment = async (challengeId: string, memberCount = 0): Promise<ChallengeEnriched> => {
-        const challenge = await backendApi.getChallengeById(challengeId);
-        return mapChallengeFromApi(challenge, memberCount);
-    }
-
     const listByUserId = async (userId: string): Promise<ChallengeEnriched[]> => {
         console.log("ChallengeRepository.listByUserId - userId:", userId);
         const { challenges } = await getUserWithChallengesByUserId(userId);
@@ -23,10 +18,7 @@ export default function createChallengeRepository() {
     const list = async (filter?: ListChallengesFilter): Promise<ChallengeEnriched[]> => {
         console.log("ChallengeRepository.list - filter:", filter);
         const challenges = await backendApi.listChallenges(filter);
-        return Promise.all(challenges.map(async (challenge) => {
-            const { users } = await getChallengeWithMembersByChallengeId(challenge.id);
-            return mapChallengeFromApi(challenge, users.length)
-        }));
+        return challenges.map(challenge => mapChallengeFromApi(challenge));
     };
 
     const listByChallengeIds = async (challengeIds: string[]): Promise<ChallengeEnriched[]> => {
@@ -37,26 +29,44 @@ export default function createChallengeRepository() {
 
     const getChallengeWithMembersByChallengeId = async (challengeId: string): Promise<ChallengeWithMembers> => {
         console.log("ChallengeRepository.getChallengeWithMembersByChallengeId - challengeId:", challengeId);
-        const data = await backendApi.getChallengeWithMembersByChallengeId(challengeId);
-        return mapChallengeWithMembersFromApi(data);
+        try {
+            const data = await backendApi.getChallengeWithMembersByChallengeId(challengeId);
+            return mapChallengeWithMembersFromApi(data);
+        } catch (error) {
+            if (isForbiddenError(error))
+                throw new Error(apiErrorMessage(error, 'Essa parte do desafio é de quem está na partida'));
+            throw error;
+        }
     };
 
     const getUserWithChallengesByUserId = async (userId: string): Promise<UserWithChallenges> => {
         console.log("ChallengeRepository.getUserWithChallengesByUserId - userId:", userId);
-        const data = await backendApi.getUserWithChallengesByUserId(userId);
-        return mapUserWithChallengesFromApi(data);
+        try {
+            const data = await backendApi.getUserWithChallengesByUserId(userId);
+            return mapUserWithChallengesFromApi(data);
+        } catch (error) {
+            if (isForbiddenError(error))
+                throw new Error(apiErrorMessage(error, 'Cada jogador vê a própria lista de desafios'));
+            throw error;
+        }
     };
 
     const getChallengeMemberDetails = async (challengeId: string, userId: string): Promise<ChallengeMemberEnriched> => {
         console.log("ChallengeRepository.getChallengeMemberDetails - challengeId:", challengeId, "userId:", userId);
-        const data = await backendApi.getChallengeMemberDetails(challengeId, userId);
-        return mapChallengeMemberEnrichedFromDetails(data);
+        try {
+            const data = await backendApi.getChallengeMemberDetails(challengeId, userId);
+            return mapChallengeMemberEnrichedFromDetails(data);
+        } catch (error) {
+            if (isForbiddenError(error))
+                throw new Error(apiErrorMessage(error, 'Essa parte do desafio é de quem está na partida'));
+            throw error;
+        }
     };
 
     const getById = async (id: string): Promise<ChallengeEnriched> => {
         console.log("ChallengeRepository.getById - id:", id);
-        const { users } = await getChallengeWithMembersByChallengeId(id);
-        return oneChallengeWithEnrichment(id, users.length);
+        const challenge = await backendApi.getChallengeById(id);
+        return mapChallengeFromApi(challenge);
     };
 
     const create = async (createChallenge: CreateChallenge): Promise<ChallengeEnriched> => {
@@ -92,7 +102,13 @@ export default function createChallengeRepository() {
     };
 
     const cancel = async (challengeId: string) => {
-        await backendApi.cancelChallenge(challengeId);
+        try {
+            await backendApi.cancelChallenge(challengeId);
+        } catch (error) {
+            if (isForbiddenError(error))
+                throw new Error(apiErrorMessage(error, 'Só o dono do desafio pode encerrá-lo'));
+            throw error;
+        }
     };
 
     return {

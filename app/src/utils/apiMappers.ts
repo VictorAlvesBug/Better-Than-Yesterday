@@ -51,6 +51,7 @@ export type ApiChallenge = {
   coverPhotoUrl?: string | null;
   amountOwed?: number;
   rewardPool?: number;
+  memberCount?: number | null;
   createdAt: string;
 };
 
@@ -190,7 +191,7 @@ export function mapChallengeFromApi(challenge: ApiChallenge, memberCount = 0): C
     createdAt: challenge.createdAt as DateTime,
     ownerName: challenge.ownerName,
     habitName: challenge.habitName,
-    memberCount,
+    memberCount: challenge.memberCount ?? memberCount,
     amountOwed: challenge.amountOwed ?? 0,
     rewardPool: challenge.rewardPool ?? 0,
   };

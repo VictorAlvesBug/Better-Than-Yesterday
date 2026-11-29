@@ -32,7 +32,7 @@ public class GetChallengeWithMembersByChallengeIdUseCaseTests : BaseChallengeMem
 					user
 			).Distinct()
 			.ToList();
-		var command = new GetChallengeWithMembersByChallengeIdCommand(challengeId);
+		var command = new GetChallengeWithMembersByChallengeIdCommand(challengeId) { RequesterId = challenge.OwnerId };
 
 		// Act
 		var result = await useCase.HandleAsync(command);
@@ -71,7 +71,7 @@ public class GetChallengeWithMembersByChallengeIdUseCaseTests : BaseChallengeMem
 		var useCase = _mocker.CreateInstance<GetChallengeWithMembersByChallengeIdUseCase>();
 		var challenge = _mock.Challenges.First(challenge => challenge.Id == MockData.PublicCancelledChallengeId3);
 		var owner = _mock.Users.First(user => user.Id == challenge.OwnerId);
-		var command = new GetChallengeWithMembersByChallengeIdCommand(challenge.Id);
+		var command = new GetChallengeWithMembersByChallengeIdCommand(challenge.Id) { RequesterId = challenge.OwnerId };
 
 		// Act
 		var result = await useCase.HandleAsync(command);
@@ -121,5 +121,61 @@ public class GetChallengeWithMembersByChallengeIdUseCaseTests : BaseChallengeMem
 		_mock.ChallengeRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
 		_mock.ChallengeMemberRepository.Verify(repo => repo.ListByChallengeIdAsync(It.IsAny<Guid>()), Times.Never);
 		_mock.UserRepository.Verify(repo => repo.BatchGetByIdAsync(It.IsAny<List<Guid>>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task Test_GetChallengeWithMembersByChallengeIdUseCase_Stranger_ShouldReturnForbidden()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<GetChallengeWithMembersByChallengeIdUseCase>();
+		var command = new GetChallengeWithMembersByChallengeIdCommand(MockData.PrivateFinishedChallengeId4_WithUserId2ActiveAndUserId3Blocked)
+		{
+			RequesterId = MockData.UserId6
+		};
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsRejected());
+		Assert.Equal(Messages.ChallengeContentIsForParticipants, result.GetMessage());
+		Assert.Equal((int)RejectionType.Forbidden, result.GetStatusCode());
+		_mock.ChallengeMemberRepository.Verify(repo => repo.ListByChallengeIdAsync(It.IsAny<Guid>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task Test_GetChallengeWithMembersByChallengeIdUseCase_BlockedMember_ShouldReturnSuccess()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<GetChallengeWithMembersByChallengeIdUseCase>();
+		var command = new GetChallengeWithMembersByChallengeIdCommand(MockData.PrivateFinishedChallengeId4_WithUserId2ActiveAndUserId3Blocked)
+		{
+			RequesterId = MockData.UserId3
+		};
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsSuccess());
+		Assert.Equal(2, Assert.IsType<Result<ChallengeWithMembersModel>>(result).Data.Users.Count);
+	}
+
+	[Fact]
+	public async Task Test_GetChallengeWithMembersByChallengeIdUseCase_PlatformAdminWhoIsNotMember_ShouldReturnSuccess()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<GetChallengeWithMembersByChallengeIdUseCase>();
+		var command = new GetChallengeWithMembersByChallengeIdCommand(MockData.PrivateFinishedChallengeId4_WithUserId2ActiveAndUserId3Blocked)
+		{
+			RequesterId = MockData.UserId6,
+			IsPlatformAdmin = true
+		};
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsSuccess());
 	}
 }

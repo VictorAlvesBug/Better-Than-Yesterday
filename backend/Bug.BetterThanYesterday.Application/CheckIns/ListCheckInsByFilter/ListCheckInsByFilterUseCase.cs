@@ -41,6 +41,9 @@ public sealed class ListCheckInsByFilterUseCase(
 
             if (command.ChallengeId is null)
             {
+                if (!command.IsPlatformAdmin)
+                    return Result.Rejected(Messages.ChooseChallengeToSeeCheckIns, RejectionType.Forbidden);
+
                 checkIns = await checkInRepository.ListAllAsync();
 
                 return Result.Success(
@@ -58,6 +61,9 @@ public sealed class ListCheckInsByFilterUseCase(
 
             if (challenge is null)
                 return Result.Rejected(Messages.ChallengeNotFound, RejectionType.NotFound);
+
+            if (!await ChallengeAccess.CanReadAsync(challengeMemberRepository, challenge, command.RequesterId, command.IsPlatformAdmin))
+                return Result.Rejected(Messages.ChallengeContentIsForParticipants, RejectionType.Forbidden);
 
             await challengeDayClosureProcessor.ProcessChallengeAsync(command.ChallengeId.Value);
             await challengeFinancesProcessor.ProcessAsync(command.ChallengeId.Value);

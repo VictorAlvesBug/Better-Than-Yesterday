@@ -1,3 +1,4 @@
+using Bug.BetterThanYesterday.Application.Challenges;
 using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
 using Bug.BetterThanYesterday.Domain.Habits;
 using Bug.BetterThanYesterday.Domain.ChallengeMembers;
@@ -25,6 +26,9 @@ public sealed class GetChallengeMemberDetailsUseCase(
 
             if (challenge is null)
                 return Result.Rejected(Messages.ChallengeNotFound, RejectionType.NotFound);
+
+            if (!await ChallengeAccess.CanReadAsync(challengeMemberRepository, challenge, command.RequesterId, command.IsPlatformAdmin))
+                return Result.Rejected(Messages.ChallengeContentIsForParticipants, RejectionType.Forbidden);
 
             var habit = await habitRepository.GetByIdAsync(challenge.HabitId);
 

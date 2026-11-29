@@ -11,6 +11,8 @@ public class GetChallengeWithMembersByChallengeIdCommand : ICommand
     }
 
     public Guid ChallengeId { get; init; }
+    public Guid RequesterId { get; init; }
+    public bool IsPlatformAdmin { get; init; }
 
     public void Validate()
     {

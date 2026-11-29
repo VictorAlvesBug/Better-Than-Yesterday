@@ -180,4 +180,12 @@ public static class Messages
     public const string AwsConfigNotConfigured = "O cofre de fotos não está configurado";
     public const string PresignedUploadUrlSuccessfullyGenerated = "Caminho da foto liberado";
     #endregion
+
+    #region Challenge Access Messages
+    public const string OnlyPlatformAdminCanConfirmPenaltyPayment = "Só a conta da arena confirma pagamento manual";
+    public const string OnlyOwnerCanCancelChallenge = "Só o dono do desafio pode encerrá-lo";
+    public const string ChallengeContentIsForParticipants = "Essa parte do desafio é de quem está na partida";
+    public const string UserChallengesAreForTheUser = "Cada jogador vê a própria lista de desafios";
+    public const string ChooseChallengeToSeeCheckIns = "Escolha um desafio para ver os check-ins";
+    #endregion
 }

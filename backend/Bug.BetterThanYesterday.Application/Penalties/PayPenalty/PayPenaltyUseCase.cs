@@ -25,6 +25,9 @@ public sealed class PayPenaltyUseCase(
 		{
 			command.Validate();
 
+			if (!command.IsPlatformAdmin)
+				return Result.Rejected(Messages.OnlyPlatformAdminCanConfirmPenaltyPayment, RejectionType.Forbidden);
+
 			var challenge = await challengeRepository.GetByIdAsync(command.ChallengeId);
 
 			if (challenge is null)

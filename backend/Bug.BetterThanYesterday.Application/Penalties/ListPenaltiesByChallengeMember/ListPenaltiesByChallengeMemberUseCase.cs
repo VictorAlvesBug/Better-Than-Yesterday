@@ -1,3 +1,4 @@
+using Bug.BetterThanYesterday.Application.Challenges;
 using Bug.BetterThanYesterday.Application.Penalties;
 using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
 using Bug.BetterThanYesterday.Domain.Penalties;
@@ -24,6 +25,9 @@ public sealed class ListPenaltiesByChallengeMemberUseCase(
 
 			if (challenge is null)
 				return Result.Rejected(Messages.ChallengeNotFound, RejectionType.NotFound);
+
+			if (!await ChallengeAccess.CanReadAsync(challengeMemberRepository, challenge, command.RequesterId, command.IsPlatformAdmin))
+				return Result.Rejected(Messages.ChallengeContentIsForParticipants, RejectionType.Forbidden);
 
 			var challengeMemberId = ChallengeMember.BuildId(command.ChallengeId, command.UserId);
 			var challengeMember = await challengeMemberRepository.GetByIdAsync(challengeMemberId);

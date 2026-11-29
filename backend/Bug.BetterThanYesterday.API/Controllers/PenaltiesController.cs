@@ -22,7 +22,14 @@ public class PenaltiesController(
 	[HttpGet("Challenges/{challengeId}/Penalties")]
 	public async Task<IActionResult> ListByChallengeId(Guid challengeId)
 	{
-		var command = new ListPenaltiesByChallengeIdCommand(challengeId);
+		if (AuthHttp.RequireActor(User, out var requesterId) is { } denied)
+			return denied;
+
+		var command = new ListPenaltiesByChallengeIdCommand(challengeId)
+		{
+			RequesterId = requesterId,
+			IsPlatformAdmin = AuthHttp.IsPlatformAdmin(User)
+		};
 		var result = await listPenaltiesByChallengeIdUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())
@@ -38,7 +45,14 @@ public class PenaltiesController(
 	[HttpGet("Challenges/{challengeId}/Users/{userId}/Penalties")]
 	public async Task<IActionResult> ListByChallengeMember(Guid challengeId, Guid userId)
 	{
-		var command = new ListPenaltiesByChallengeMemberCommand(challengeId, userId);
+		if (AuthHttp.RequireActor(User, out var requesterId) is { } denied)
+			return denied;
+
+		var command = new ListPenaltiesByChallengeMemberCommand(challengeId, userId)
+		{
+			RequesterId = requesterId,
+			IsPlatformAdmin = AuthHttp.IsPlatformAdmin(User)
+		};
 		var result = await listPenaltiesByChallengeMemberUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())
@@ -57,7 +71,7 @@ public class PenaltiesController(
 		if (AuthHttp.RequireActor(User, out var confirmedByUserId) is { } denied)
 			return denied;
 
-		var command = new PayPenaltyCommand(challengeId, penaltyId, confirmedByUserId);
+		var command = new PayPenaltyCommand(challengeId, penaltyId, confirmedByUserId, AuthHttp.IsPlatformAdmin(User));
 		var result = await payPenaltyUseCase.HandleAsync(command);
 
 		if (result.IsSuccess())

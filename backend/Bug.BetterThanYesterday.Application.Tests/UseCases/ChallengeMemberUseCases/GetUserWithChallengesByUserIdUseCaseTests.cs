@@ -30,7 +30,7 @@ public class GetUserWithChallengesByUserIdUseCaseTests : BaseChallengeMemberUseC
 					challenge
 			).Distinct()
 			.ToList();
-		var command = new GetUserWithChallengesByUserIdCommand(userId);
+		var command = new GetUserWithChallengesByUserIdCommand(userId) { RequesterId = userId };
 
 		// Act
 		var result = await useCase.HandleAsync(command);
@@ -59,7 +59,7 @@ public class GetUserWithChallengesByUserIdUseCaseTests : BaseChallengeMemberUseC
 		// Arrange
 		var useCase = _mocker.CreateInstance<GetUserWithChallengesByUserIdUseCase>();
 		var user = _mock.Users.First(user => user.Id == MockData.UserId6);
-		var command = new GetUserWithChallengesByUserIdCommand(user.Id);
+		var command = new GetUserWithChallengesByUserIdCommand(user.Id) { RequesterId = user.Id };
 
 		// Act
 		var result = await useCase.HandleAsync(command);
@@ -87,7 +87,7 @@ public class GetUserWithChallengesByUserIdUseCaseTests : BaseChallengeMemberUseC
 	{
 		// Arrange
 		var useCase = _mocker.CreateInstance<GetUserWithChallengesByUserIdUseCase>();
-		var command = new GetUserWithChallengesByUserIdCommand(Guid.NewGuid());
+		var command = new GetUserWithChallengesByUserIdCommand(Guid.NewGuid()) { IsPlatformAdmin = true };
 
 		// Act
 		var result = await useCase.HandleAsync(command);
@@ -100,5 +100,40 @@ public class GetUserWithChallengesByUserIdUseCaseTests : BaseChallengeMemberUseC
 		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
 		_mock.ChallengeMemberRepository.Verify(repo => repo.ListByUserIdAsync(It.IsAny<Guid>()), Times.Never);
 		_mock.ChallengeRepository.Verify(repo => repo.BatchGetByIdAsync(It.IsAny<List<Guid>>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task Test_GetUserWithChallengesByUserIdUseCase_AnotherUser_ShouldReturnForbidden()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<GetUserWithChallengesByUserIdUseCase>();
+		var command = new GetUserWithChallengesByUserIdCommand(MockData.UserId2) { RequesterId = MockData.UserId6 };
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsRejected());
+		Assert.Equal(Messages.UserChallengesAreForTheUser, result.GetMessage());
+		Assert.Equal((int)RejectionType.Forbidden, result.GetStatusCode());
+		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Never);
+	}
+
+	[Fact]
+	public async Task Test_GetUserWithChallengesByUserIdUseCase_PlatformAdminAskingForAnotherUser_ShouldReturnSuccess()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<GetUserWithChallengesByUserIdUseCase>();
+		var command = new GetUserWithChallengesByUserIdCommand(MockData.UserId6)
+		{
+			RequesterId = MockData.UserId1,
+			IsPlatformAdmin = true
+		};
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsSuccess());
 	}
 }

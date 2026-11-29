@@ -16,6 +16,9 @@ internal static class AuthHttp
 		return new UnauthorizedResult();
 	}
 
+	public static bool IsPlatformAdmin(ClaimsPrincipal user)
+		=> PlatformAdmin.Is(AuthenticatedActor.Email(user));
+
 	public static IActionResult EmailMismatch()
 		=> new ObjectResult(Result.Rejected(
 			Messages.AuthenticatedEmailDoesNotMatch,

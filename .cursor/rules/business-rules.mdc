@@ -34,6 +34,14 @@ Se o código divergir daqui, o código vale; aponte a divergência em vez de "co
 - Cancelamento devolve a cada pessoa exatamente o que ela pagou.
 - Pix de entrada confirma a multa por callback; Pix de saída paga rateio e devoluções.
 
+## Acesso
+
+- Dados do desafio (membros, multas, check-ins, ranking de desafio privado): membro com qualquer status (inclusive bloqueado), dono (mesmo sem ser membro) e admin da plataforma. Quem saiu perde o acesso, porque o vínculo é apagado. Ranking de desafio público é aberto a qualquer logado.
+- Listar check-ins sem informar o desafio: só o admin da plataforma.
+- Lista de desafios de um usuário: só o próprio usuário e o admin da plataforma.
+- Confirmar pagamento manual de multa: só o admin da plataforma.
+- Cancelar desafio: só o dono.
+
 ## Ainda não implementado (depois do lançamento)
 
 Comparação coletiva (dispensar a taxa se alguém que terminou receber menos que o próprio compromisso), nota do usuário (compromisso financeiro = multas pagas ÷ multas devidas; compromisso no desafio = dias cumpridos ÷ dias totais), nota de corte, strikes, código de convite, tipos privado/não listado/público e árvore de hábitos. Esboço dos cálculos em `_auxiliares/rascunhos/` (fora do Git).

@@ -14,6 +14,7 @@ namespace Bug.BetterThanYesterday.API.Tests
 			TestCases.Routes.Clear();
 			TestCases.SetUpNotFoundTestCases();
 			TestCases.SetUpHappyPathTestCases();
+			TestCases.SetUpBusinessRulesTestCases();
 			#endregion
 
 			TestCases.CheckForDuplicatedRoutes();

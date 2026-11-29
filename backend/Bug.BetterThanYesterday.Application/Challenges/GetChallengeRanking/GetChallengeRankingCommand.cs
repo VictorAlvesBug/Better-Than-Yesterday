@@ -13,6 +13,7 @@ public class GetChallengeRankingCommand : ICommand
 
 	public Guid ChallengeId { get; }
 	public Guid? UserId { get; }
+	public bool IsPlatformAdmin { get; init; }
 
 	public void Validate()
 	{

@@ -96,7 +96,7 @@ export default function PenaltiesCard({
 
       {!canConfirmPayment && !onPayWithPix && (
         <Text style={{ color: getColor('gray-7') }} className="text-xs">
-          Fala com o dono do desafio para confirmar o pagamento.
+          A conta da arena confirma o pagamento assim que ele cair.
         </Text>
       )}
     </View>

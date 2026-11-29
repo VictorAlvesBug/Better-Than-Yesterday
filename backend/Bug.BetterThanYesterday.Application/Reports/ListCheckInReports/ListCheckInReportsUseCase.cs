@@ -28,7 +28,7 @@ public sealed class ListCheckInReportsUseCase(
 			var isOwner = challenge.OwnerId == command.RequesterId;
 
 			if (!command.IsPlatformAdmin && !isOwner)
-				return Result.Rejected(Messages.OnlyOwnerOrAdminCanSeeReports);
+				return Result.Rejected(Messages.OnlyOwnerOrAdminCanSeeReports, RejectionType.Forbidden);
 
 			var reports = await checkInReportRepository.ListByChallengeIdAsync(command.ChallengeId);
 			var checkIns = await checkInRepository.ListByChallengeIdAsync(command.ChallengeId);

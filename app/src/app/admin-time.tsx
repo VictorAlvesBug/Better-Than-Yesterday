@@ -11,6 +11,7 @@ import { useAuth } from '../context/auth';
 import useNavigation from '../hooks/useNavigation';
 import { useRepositories } from '../hooks/useRepositories';
 import { isPlatformAdmin } from '../utils/platformAdmin';
+import { apiErrorMessage, isForbiddenError } from '../utils/apiErrorUtils';
 import { toastErrorMessage, toastSuccessMessage } from '../utils/toastUtils';
 
 const MOVES = [
@@ -19,6 +20,16 @@ const MOVES = [
   { days: 1, label: '⏩ 1 dia' },
   { days: 5, label: '⏭️ 5 dias' },
 ] as const;
+
+function moveErrorMessage(error: unknown): string {
+  if (!(error instanceof Error))
+    return 'Não deu para passar os dias';
+  if (error.message.includes('StatusCode: 404'))
+    return 'Passar os dias fica no ambiente de desenvolvimento';
+  if (isForbiddenError(error))
+    return apiErrorMessage(error, 'Só a conta da arena pode passar os dias');
+  return error.message;
+}
 
 export default function AdminTimeScreen() {
   const navigation = useNavigation();
@@ -48,7 +59,7 @@ export default function AdminTimeScreen() {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toastSuccessMessage(message);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Não deu para passar os dias';
+      const message = moveErrorMessage(error);
       setErrorMessage(message);
       toastErrorMessage(message);
     } finally {

@@ -25,7 +25,10 @@ public sealed class GetUserWithChallengesByUserIdUseCase(
         try
         {
             command.Validate();
-            
+
+            if (!command.IsPlatformAdmin && command.RequesterId != command.UserId)
+                return Result.Rejected(Messages.UserChallengesAreForTheUser, RejectionType.Forbidden);
+
             var user = await userRepository.GetByIdAsync(command.UserId);
 
             if (user is null)
