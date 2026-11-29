@@ -30,7 +30,7 @@ public class AddCheckInUseCaseTests : BaseCheckInUseCaseTests
             UserId = user.Id,
             Date = DateTime.Today,
             Title = "Test Title",
-            EvidencePhotoUrl = "Test Description"
+            EvidencePhotoUrl = MockedPhotos.UploadedBy(user.Id)
         };
 
         // Act
@@ -67,7 +67,7 @@ public class AddCheckInUseCaseTests : BaseCheckInUseCaseTests
             UserId = user.Id,
             Date = DateTime.Today,
             Title = "Test Title",
-            EvidencePhotoUrl = "Test Description"
+            EvidencePhotoUrl = MockedPhotos.UploadedBy(user.Id)
         };
 
         // Act
@@ -91,13 +91,14 @@ public class AddCheckInUseCaseTests : BaseCheckInUseCaseTests
         // Arrange
         var useCase = _mocker.CreateInstance<AddCheckInUseCase>();
         var challenge = _mock.Challenges.First(challenge => challenge.Id == MockData.PublicRunningChallengeId1_WithUserId1Active);
+        var unknownUserId = Guid.NewGuid();
         var command = new AddCheckInCommand
         {
             ChallengeId = challenge.Id,
-            UserId = Guid.NewGuid(),
+            UserId = unknownUserId,
             Date = DateTime.Today,
             Title = "Test Title",
-            EvidencePhotoUrl = "Test Description"
+            EvidencePhotoUrl = MockedPhotos.UploadedBy(unknownUserId)
         };
 
         // Act
@@ -127,7 +128,7 @@ public class AddCheckInUseCaseTests : BaseCheckInUseCaseTests
             UserId = existingCheckIn.UserId,
             Date = existingCheckIn.Date,
             Title = "Test Title",
-            EvidencePhotoUrl = "Test Description"
+            EvidencePhotoUrl = MockedPhotos.UploadedBy(existingCheckIn.UserId)
         };
 
         // Act
@@ -155,7 +156,7 @@ public class AddCheckInUseCaseTests : BaseCheckInUseCaseTests
             UserId = MockData.UserId4,
             Date = DateTime.Today.AddDays(-1),
             Title = "Test Title",
-            EvidencePhotoUrl = "Test Description"
+            EvidencePhotoUrl = MockedPhotos.UploadedBy(MockData.UserId4)
         };
 
         var result = await useCase.HandleAsync(command);
@@ -177,7 +178,7 @@ public class AddCheckInUseCaseTests : BaseCheckInUseCaseTests
             UserId = user.Id,
             Date = DateTime.Today.AddDays(-2),
             Title = "Test Title",
-            EvidencePhotoUrl = "Test Description"
+            EvidencePhotoUrl = MockedPhotos.UploadedBy(user.Id)
         };
 
         var result = await useCase.HandleAsync(command);
@@ -199,7 +200,7 @@ public class AddCheckInUseCaseTests : BaseCheckInUseCaseTests
             UserId = user.Id,
             Date = DateTime.Today.AddDays(1),
             Title = "Test Title",
-            EvidencePhotoUrl = "Test Description"
+            EvidencePhotoUrl = MockedPhotos.UploadedBy(user.Id)
         };
 
         var result = await useCase.HandleAsync(command);
@@ -219,13 +220,64 @@ public class AddCheckInUseCaseTests : BaseCheckInUseCaseTests
             UserId = MockData.UserId3,
             Date = DateTime.Today,
             Title = "Test Title",
-            EvidencePhotoUrl = "Test Description"
+            EvidencePhotoUrl = MockedPhotos.UploadedBy(MockData.UserId3)
         };
 
         var result = await useCase.HandleAsync(command);
 
         Assert.True(result.IsRejected());
         Assert.Equal(Messages.OnlyActiveMembersCanMakeCheckIns, result.GetMessage());
+        _mock.CheckInRepository.Verify(x => x.AddAsync(It.IsAny<CheckIn>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Test_AddCheckInUseCase_PhotoFromAnotherUser_ShouldReturnRejected()
+    {
+        // Arrange
+        var useCase = _mocker.CreateInstance<AddCheckInUseCase>();
+        var command = new AddCheckInCommand
+        {
+            ChallengeId = MockData.PublicRunningChallengeId1_WithUserId1Active,
+            UserId = MockData.UserId1,
+            Date = DateTime.Today,
+            Title = "Test Title",
+            EvidencePhotoUrl = MockedPhotos.UploadedBy(MockData.UserId4)
+        };
+
+        // Act
+        var result = await useCase.HandleAsync(command);
+
+        // Assert
+        Assert.True(result.IsRejected());
+        Assert.Equal(Messages.PhotoMustBeYourOwnUpload, result.GetMessage());
+        Assert.Equal((int)RejectionType.Forbidden, result.GetStatusCode());
+        _mock.CheckInRepository.Verify(x => x.AddAsync(It.IsAny<CheckIn>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("https://example.com/foto.jpg")]
+    [InlineData("https://test-bucket.s3.sa-east-1.amazonaws.com/checkins/foto.jpg")]
+    [InlineData("https://test-bucket.s3.sa-east-1.amazonaws.com/uploads/{userId}/../outro/foto.jpg")]
+    [InlineData("https://test-bucket.s3.sa-east-1.amazonaws.com/uploads/{userId}/nome-escolhido.jpg")]
+    public async Task Test_AddCheckInUseCase_PhotoOutsideUserUploads_ShouldReturnRejected(string photoUrl)
+    {
+        // Arrange
+        var useCase = _mocker.CreateInstance<AddCheckInUseCase>();
+        var command = new AddCheckInCommand
+        {
+            ChallengeId = MockData.PublicRunningChallengeId1_WithUserId1Active,
+            UserId = MockData.UserId1,
+            Date = DateTime.Today,
+            Title = "Test Title",
+            EvidencePhotoUrl = photoUrl.Replace("{userId}", MockData.UserId1.ToString())
+        };
+
+        // Act
+        var result = await useCase.HandleAsync(command);
+
+        // Assert
+        Assert.True(result.IsRejected());
+        Assert.Equal(Messages.PhotoMustBeYourOwnUpload, result.GetMessage());
         _mock.CheckInRepository.Verify(x => x.AddAsync(It.IsAny<CheckIn>()), Times.Never);
     }
 }

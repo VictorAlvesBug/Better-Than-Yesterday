@@ -9,6 +9,7 @@
 		NotFound = 404,
 		MethodNotAllowed = 405,
 		RequestTimeout = 408,
+		PayloadTooLarge = 413,
 		//UnsupportedMediaType = 415,
 		InternalServerError = 500
 	}

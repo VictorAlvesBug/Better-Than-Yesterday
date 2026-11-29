@@ -150,11 +150,7 @@ export default function CreateChallengeScreen() {
     challenge.daysOffPerWeek = 7 - daysPerWeek;
 
     if (localCoverUri) {
-      challenge.coverPhotoUrl = await s3Repository.uploadFile({
-        filePath: localCoverUri,
-        fileName: `covers/${challenge.ownerId}/${generateId()}.jpg`,
-        fileType: 'image/jpeg',
-      });
+      challenge.coverPhotoUrl = await s3Repository.uploadFile({ filePath: localCoverUri });
     }
 
     if (!checkIfIsValidAndToast(createChallengeSchema, challenge)) {

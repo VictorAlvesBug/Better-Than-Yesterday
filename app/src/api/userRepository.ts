@@ -1,6 +1,6 @@
 
-import { CreateUser, UpdateUser, User } from '@/types/user.type';
-import { mapUserFromApi } from '../utils/apiMappers';
+import { UpdateUser, User } from '@/types/user.type';
+import { CreateUserPayload, mapUserFromApi } from '../utils/apiMappers';
 import { backendApi } from '../utils/apiUtils';
 
 export default function createUserRepository() {
@@ -29,7 +29,7 @@ export default function createUserRepository() {
         return users[0];
     }
 
-    const create = async (createUser: CreateUser): Promise<User> => {
+    const create = async (createUser: CreateUserPayload): Promise<User> => {
         createUser.phoneNumber = createUser.phoneNumber.replace(/\D/g, '');
         if (createUser.pixKeyType === 'PhoneNumber' || createUser.pixKeyType === 'TaxIdentification') {
             createUser.pixKey = createUser.pixKey.replace(/\D/g, '');

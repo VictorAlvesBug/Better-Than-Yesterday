@@ -32,7 +32,7 @@ async function pickFromCamera(): Promise<ProfilePhotoPickResult | null> {
   const result = await ImagePicker.launchCameraAsync({
     cameraType: ImagePicker.CameraType.front,
     mediaTypes: ['images'],
-    quality: 1,
+    quality: 0.7,
     allowsEditing: true,
     aspect: [1, 1],
   });
@@ -50,7 +50,7 @@ async function pickFromGallery(): Promise<ProfilePhotoPickResult | null> {
 
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
-    quality: 1,
+    quality: 0.7,
     allowsEditing: true,
     aspect: [1, 1],
   });
@@ -85,19 +85,8 @@ export function promptProfilePhotoPicker(
   );
 }
 
-export async function uploadProfilePhoto(
-  localUri: string,
-  keyPrefix: string,
-): Promise<string> {
-  const s3Repository = createS3Repository();
-  const sanitizedPrefix = keyPrefix.replace(/[^a-zA-Z0-9@._-]/g, '_');
-  const fileName = `users/${sanitizedPrefix}/profile-${Date.now()}.jpg`;
-
-  return s3Repository.uploadFile({
-    filePath: localUri,
-    fileName,
-    fileType: 'image/jpeg',
-  });
+export async function uploadProfilePhoto(localUri: string): Promise<string> {
+  return createS3Repository().uploadFile({ filePath: localUri });
 }
 
 export function isLocalImageUri(uri: string): boolean {

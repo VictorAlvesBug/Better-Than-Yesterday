@@ -7,6 +7,7 @@ import {
   PIX_KEY_TYPE_LABELS,
   PixKeyType,
   pixKeyTypeSchema,
+  User,
 } from '@/types/user.type';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -33,7 +34,7 @@ import {
   promptProfilePhotoPicker,
   uploadProfilePhoto,
 } from '../utils/profilePhotoUtils';
-import { checkIfIsValidAndToast, toastErrorMessage } from '../utils/toastUtils';
+import { checkIfIsValidAndToast, toastErrorMessage, toastInfoMessage } from '../utils/toastUtils';
 
 export default function CreateUserScreen() {
   const { isSignedIn, signOut, authUser } = useAuth();
@@ -94,6 +95,15 @@ export default function CreateUserScreen() {
     });
   };
 
+  const attachProfilePhoto = async (createdUser: User, localPhotoUri: string) => {
+    try {
+      const photoUrl = await uploadProfilePhoto(localPhotoUri);
+      await userRepository.update({ ...createdUser, photoUrl });
+    } catch {
+      toastInfoMessage('Conta criada! A foto não subiu agora, dá para trocar nos ajustes');
+    }
+  };
+
   const createUser = async () => {
     if (!checkIfIsValidAndToast(createUserSchema, user)) {
       return;
@@ -101,17 +111,18 @@ export default function CreateUserScreen() {
 
     try {
       setSaving(true);
-      let photoUrl = user.photoUrl;
-      if (isLocalImageUri(photoUrl)) {
-        photoUrl = await uploadProfilePhoto(photoUrl, user.email);
-      }
+      const localPhotoUri = isLocalImageUri(user.photoUrl) ? user.photoUrl : null;
 
       const createdUser = await userRepository.create({
         ...user,
-        photoUrl,
+        photoUrl: localPhotoUri ? authUser.photo ?? undefined : user.photoUrl,
       });
 
       await Memory.set('userId', createdUser.id);
+
+      if (localPhotoUri)
+        await attachProfilePhoto(createdUser, localPhotoUri);
+
       navigation.replace('./manage-challenges');
     } catch (error) {
       toastErrorMessage(error instanceof Error ? error.message : 'Não deu para criar a conta');

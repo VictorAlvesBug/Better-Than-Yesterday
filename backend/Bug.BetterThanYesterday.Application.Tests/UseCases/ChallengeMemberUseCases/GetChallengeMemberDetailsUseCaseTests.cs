@@ -68,19 +68,14 @@ public class GetChallengeMemberDetailsUseCaseTests : BaseChallengeMemberUseCaseT
 		// Arrange — desafio e usuário existem, mas o usuário não é membro
 		var useCase = _mocker.CreateInstance<GetChallengeMemberDetailsUseCase>();
 		var challenge = _mock.Challenges.First(c =>
-			c.Id == Application.Mocks.MockData.PublicRunningChallengeId1_WithUserId1Active);
-		var nonMember = _mock.Users.First(u => u.Id == Application.Mocks.MockData.UserId6);
+			c.Id == MockData.PublicRunningChallengeId1_WithUserId1Active);
+		var nonMember = _mock.Users.First(u => u.Id == MockData.UserId6);
 		var command = new GetChallengeMemberDetailsCommand(
 			challenge.Id,
-			nonMember.Id
-<<<<<<< HEAD
-		);
-=======
-		)
+			nonMember.Id)
 		{
 			RequesterId = challenge.OwnerId
 		};
->>>>>>> feature/autorizacao-desafio
 
 		// Act
 		var result = await useCase.HandleAsync(command);
@@ -93,8 +88,6 @@ public class GetChallengeMemberDetailsUseCaseTests : BaseChallengeMemberUseCaseT
 		_mock.ChallengeMemberRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
 		_mock.ChallengeRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
 		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.AtLeastOnce);
-<<<<<<< HEAD
-=======
 	}
 
 	[Fact]
@@ -117,7 +110,6 @@ public class GetChallengeMemberDetailsUseCaseTests : BaseChallengeMemberUseCaseT
 		Assert.Equal(Messages.ChallengeContentIsForParticipants, result.GetMessage());
 		Assert.Equal((int)RejectionType.Forbidden, result.GetStatusCode());
 		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Never);
->>>>>>> feature/autorizacao-desafio
 	}
 
 	[Fact]

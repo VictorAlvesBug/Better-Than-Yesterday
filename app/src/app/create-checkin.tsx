@@ -33,7 +33,6 @@ import {
   getDateToFront,
 } from '../utils/dateUtils';
 import { checkIfIsValidAndToast, toastErrorMessage, toastSuccessMessage } from '../utils/toastUtils';
-import { generateId } from '../utils/stringUtils';
 
 export default function CreateCheckinScreen() {
   const navigation = useNavigation();
@@ -84,7 +83,7 @@ export default function CreateCheckinScreen() {
     const result = await ImagePicker.launchCameraAsync({
       cameraType: ImagePicker.CameraType.back,
       mediaTypes: ['images'],
-      quality: 1,
+      quality: 0.7,
     });
 
     if (result.canceled || !result.assets[0])
@@ -235,7 +234,6 @@ export default function CreateCheckinScreen() {
     setSubmitting(true);
 
     try {
-      const fileType = 'image/jpeg';
       const { year, month, day } = getDateComponents(selectedDate);
       const now = new Date();
       const submitDate = getDateTime(new Date(
@@ -249,11 +247,7 @@ export default function CreateCheckinScreen() {
 
       let evidencePhotoUrl = checkin.evidencePhotoUrl;
       if (localPhotoUri) {
-        evidencePhotoUrl = await s3Repository.uploadFile({
-          filePath: localPhotoUri,
-          fileName: `checkins/${checkin.challengeId}/${checkin.userId}/${year}-${month}-${day}/${generateId()}.jpg`,
-          fileType,
-        });
+        evidencePhotoUrl = await s3Repository.uploadFile({ filePath: localPhotoUri });
       }
 
       if (replacingCheckInId) {
