@@ -54,7 +54,7 @@ Swagger: `http://localhost:5018/swagger`
 
 | Método | Caminho | Descrição |
 |--------|---------|-----------|
-| POST | `/api/Uploads/PresignedUrl` | Devolve `{ uploadUrl, fileUrl }` para upload PUT no S3 |
+| POST | `/api/Uploads` | Recebe a foto em `multipart/form-data` (campo `photo`, JPG/PNG/WEBP/HEIC, até 5 MB), grava em `uploads/{userId}/` no S3 e devolve `{ fileUrl }` |
 | POST | `/api/CheckIns/{checkInId}/Reviews` | Adiciona uma review a um check-in |
 
 ### CORS (Development)
@@ -79,7 +79,7 @@ EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=web-client-id.apps.googleusercontent.com
 
 `EXPO_PUBLIC_API_DEBUG=true` só imprime a URL base da API no console.
 
-Fotos de check-in sobem pelo endpoint `POST /api/Uploads/PresignedUrl`. As credenciais AWS ficam na API, não no app.
+Fotos sobem pelo endpoint `POST /api/Uploads`, com o token Google da conta logada. A API confere o tipo pelo conteúdo do arquivo, limita a 5 MB e só aceita no check-in e no perfil fotos enviadas pela própria conta. As credenciais AWS ficam na API, não no app.
 
 ### Subir o app
 

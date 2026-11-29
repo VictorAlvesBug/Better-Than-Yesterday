@@ -97,11 +97,6 @@ export type ApiUserWithChallenges = {
   challenges: ApiChallenge[];
 };
 
-export type PresignedUploadUrl = {
-  uploadUrl: string;
-  fileUrl: string;
-};
-
 export type ApiChallengeRankingItem = {
   position: number;
   userId: string;
@@ -311,7 +306,7 @@ export function mapChallengeRankingWithCurrentUserFromApi(ranking: ApiChallengeR
 
 export type CreateCheckInPayload = CreateCheckin;
 export type CreateChallengePayload = CreateChallenge;
-export type CreateUserPayload = CreateUser;
+export type CreateUserPayload = Omit<CreateUser, 'photoUrl'> & { photoUrl?: string };
 export type CreateHabitPayload = CreateHabit;
 export type UpdateUserPayload = {
   userId: string;

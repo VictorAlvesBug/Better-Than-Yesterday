@@ -43,7 +43,7 @@ public static class DependencyInjectionExtensions
 		services.AddDocumentMappers();
 		services.AddRepositories();
 		services.AddMongoCollections();
-		services.AddScoped<IPresignedUploadUrlGenerator, S3PresignedUploadUrlGenerator>();
+		services.AddScoped<IPhotoStorage, S3PhotoStorage>();
 		return services;
 	}
 

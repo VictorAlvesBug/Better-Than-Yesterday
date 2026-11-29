@@ -1,11 +1,16 @@
 ﻿using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
+using Bug.BetterThanYesterday.Domain.Configurations;
 using Bug.BetterThanYesterday.Domain.Strings;
+using Bug.BetterThanYesterday.Domain.Uploads;
 using Bug.BetterThanYesterday.Domain.Users;
+using Bug.BetterThanYesterday.Domain.Users.Entities;
 using Bug.BetterThanYesterday.Domain.Users.ValueObjects;
 
 namespace Bug.BetterThanYesterday.Application.Users.UpdateUser;
 
-public class UpdateUserUseCase(IUserRepository userRepository)
+public class UpdateUserUseCase(
+	IUserRepository userRepository,
+	IAwsConfig awsConfig)
 	: IUseCase<UpdateUserCommand>
 {
 	public async Task<IResult> HandleAsync(UpdateUserCommand command)
@@ -18,6 +23,9 @@ public class UpdateUserUseCase(IUserRepository userRepository)
 
 			if (user is null)
 				return Result.Rejected(Messages.UserNotFound, RejectionType.NotFound);
+
+			if (!AcceptsPhoto(command.PhotoUrl, user))
+				return Result.Rejected(Messages.PhotoMustBeYourOwnUpload, RejectionType.Forbidden);
 
 			if (!string.IsNullOrWhiteSpace(command.Email))
 			{
@@ -54,5 +62,16 @@ public class UpdateUserUseCase(IUserRepository userRepository)
 		{
 			return Result.Rejected(ex.Message);
 		}
+	}
+
+	private bool AcceptsPhoto(string? photoUrl, User user)
+	{
+		if (string.IsNullOrWhiteSpace(photoUrl))
+			return true;
+
+		var trimmed = photoUrl.Trim();
+
+		return trimmed == user.Photo?.Value
+			|| PhotoUploadLocation.BelongsTo(trimmed, user.Id, awsConfig);
 	}
 }

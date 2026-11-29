@@ -2,7 +2,9 @@ using Bug.BetterThanYesterday.Application.SeedWork.UseCaseStructure;
 using Bug.BetterThanYesterday.Domain.CheckIns;
 using Bug.BetterThanYesterday.Domain.Habits;
 using Bug.BetterThanYesterday.Domain.Challenges;
+using Bug.BetterThanYesterday.Domain.Configurations;
 using Bug.BetterThanYesterday.Domain.Strings;
+using Bug.BetterThanYesterday.Domain.Uploads;
 using Bug.BetterThanYesterday.Domain.Users;
 
 namespace Bug.BetterThanYesterday.Application.CheckIns.ReplaceCheckIn;
@@ -11,7 +13,8 @@ public sealed class ReplaceCheckInUseCase(
 	ICheckInRepository checkInRepository,
 	IChallengeRepository challengeRepository,
 	IHabitRepository habitRepository,
-	IUserRepository userRepository)
+	IUserRepository userRepository,
+	IAwsConfig awsConfig)
 	: IUseCase<ReplaceCheckInCommand>
 {
 	public async Task<IResult> HandleAsync(ReplaceCheckInCommand command)
@@ -27,6 +30,11 @@ public sealed class ReplaceCheckInUseCase(
 
 			if (checkIn.UserId != command.UserId)
 				return Result.Rejected(Messages.OnlyCheckInOwnerCanReplace);
+
+			var keepsCurrentPhoto = command.EvidencePhotoUrl == checkIn.PhotoUrl;
+
+			if (!keepsCurrentPhoto && !PhotoUploadLocation.BelongsTo(command.EvidencePhotoUrl, command.UserId, awsConfig))
+				return Result.Rejected(Messages.PhotoMustBeYourOwnUpload, RejectionType.Forbidden);
 
 			var challenge = await challengeRepository.GetByIdAsync(checkIn.ChallengeId);
 

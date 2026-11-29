@@ -34,4 +34,4 @@ Use as funções de `utils/dateUtils.ts` (`getDateOnly`, `getDateToFront` para d
 
 ## Credenciais
 
-Nada de chave da AWS ou segredo no app; uploads passam pela API (`POST /api/Uploads/PresignedUrl`). Variáveis do app só com prefixo `EXPO_PUBLIC_`.
+Nada de chave da AWS ou segredo no app; uploads passam pela API (`POST /api/Uploads`, multipart com o campo `photo`). Variáveis do app só com prefixo `EXPO_PUBLIC_`.

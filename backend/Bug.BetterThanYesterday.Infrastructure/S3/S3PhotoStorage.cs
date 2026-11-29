@@ -8,28 +8,25 @@ using Microsoft.Extensions.Options;
 
 namespace Bug.BetterThanYesterday.Infrastructure.S3;
 
-public sealed class S3PresignedUploadUrlGenerator(IOptions<AwsConfig> awsConfigOptions)
-	: IPresignedUploadUrlGenerator
+public sealed class S3PhotoStorage(IOptions<AwsConfig> awsConfigOptions)
+	: IPhotoStorage
 {
-	public (string UploadUrl, string FileUrl) Generate(string fileName, string contentType)
+	public async Task UploadAsync(string key, byte[] content, string contentType)
 	{
 		IAwsConfig config = awsConfigOptions.Value;
 		var region = RegionEndpoint.GetBySystemName(config.Region);
 
 		using var client = new AmazonS3Client(config.AccessKey, config.SecretKey, region);
+		using var stream = new MemoryStream(content);
 
-		var request = new GetPreSignedUrlRequest
+		var request = new PutObjectRequest
 		{
 			BucketName = config.BucketName,
-			Key = fileName,
-			Verb = HttpVerb.PUT,
-			Expires = DateTime.UtcNow.AddMinutes(15),
+			Key = key,
+			InputStream = stream,
 			ContentType = contentType
 		};
 
-		var uploadUrl = client.GetPreSignedURL(request);
-		var fileUrl = $"https://{config.BucketName}.s3.{config.Region}.amazonaws.com/{fileName}";
-
-		return (uploadUrl, fileUrl);
+		await client.PutObjectAsync(request);
 	}
 }

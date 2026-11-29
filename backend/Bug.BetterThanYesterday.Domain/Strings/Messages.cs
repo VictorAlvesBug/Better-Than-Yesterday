@@ -175,9 +175,13 @@ public static class Messages
     #endregion
 
     #region Upload Messages
-    public const string EnterUploadFileName = "Faltou o nome do arquivo";
     public const string EnterUploadContentType = "Faltou o tipo do arquivo";
     public const string AwsConfigNotConfigured = "O cofre de fotos não está configurado";
-    public const string PresignedUploadUrlSuccessfullyGenerated = "Caminho da foto liberado";
+    public const string EnterUploadPhoto = "Escolhe uma foto para enviar";
+    public const string UploadPhotoTooLarge = "Essa foto passou de 5 MB. Tira outra ou escolhe uma mais leve";
+    public const string UploadMustBeAPhoto = "Manda uma foto em JPG, PNG, WEBP ou HEIC";
+    public const string UploadContentTypeDoesNotMatchPhoto = "O tipo da foto não bateu. Tenta enviar de novo";
+    public const string PhotoSuccessfullyUploaded = "Foto guardada";
+    public const string PhotoMustBeYourOwnUpload = "Usa uma foto enviada pela sua conta";
     #endregion
 }

@@ -8,7 +8,9 @@ using Bug.BetterThanYesterday.Domain.ChallengeMembers.Entities;
 using Bug.BetterThanYesterday.Domain.ChallengeMembers.ValueObjects;
 using Bug.BetterThanYesterday.Domain.Challenges;
 using Bug.BetterThanYesterday.Domain.Challenges.ValueObjects;
+using Bug.BetterThanYesterday.Domain.Configurations;
 using Bug.BetterThanYesterday.Domain.Strings;
+using Bug.BetterThanYesterday.Domain.Uploads;
 using Bug.BetterThanYesterday.Domain.Users;
 
 namespace Bug.BetterThanYesterday.Application.CheckIns.AddCheckIn;
@@ -19,7 +21,8 @@ public sealed class AddCheckInUseCase(
     IHabitRepository habitRepository,
     IUserRepository userRepository,
     IChallengeMemberRepository challengeMemberRepository,
-    IChallengeCycleNotificationProcessor notificationProcessor)
+    IChallengeCycleNotificationProcessor notificationProcessor,
+    IAwsConfig awsConfig)
     : IUseCase<AddCheckInCommand>
 {
     public async Task<IResult> HandleAsync(AddCheckInCommand command)
@@ -27,6 +30,9 @@ public sealed class AddCheckInUseCase(
         try
         {
             command.Validate();
+
+            if (!PhotoUploadLocation.BelongsTo(command.EvidencePhotoUrl, command.UserId, awsConfig))
+                return Result.Rejected(Messages.PhotoMustBeYourOwnUpload, RejectionType.Forbidden);
 
             var challenge = await challengeRepository.GetByIdAsync(command.ChallengeId);
 

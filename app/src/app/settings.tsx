@@ -98,7 +98,7 @@ export default function SettingsScreen() {
       setSaving(true);
       let photoUrl = user.photoUrl;
       if (isLocalImageUri(photoUrl)) {
-        photoUrl = await uploadProfilePhoto(photoUrl, user.email);
+        photoUrl = await uploadProfilePhoto(photoUrl);
       }
 
       await userRepository.update({
