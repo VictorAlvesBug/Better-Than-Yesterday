@@ -181,6 +181,31 @@ public class ConfirmPixPaymentUseCaseTests
 		AssertPenaltyWasNotSettled();
 	}
 
+	[Fact]
+	public async Task Test_ConfirmPixPaymentUseCase_RetryAfterLedgerFailure_ShouldCompleteSettlement()
+	{
+		// Arrange
+		_mocker.GetMock<ILedgerRepository>()
+			.SetupSequence(repo => repo.AddAsync(It.IsAny<LedgerEntry>()))
+			.ThrowsAsync(new InvalidOperationException("ledger indisponível"))
+			.Returns(Task.CompletedTask);
+		var useCase = _mocker.CreateInstance<ConfirmPixPaymentUseCase>();
+
+		// Act
+		await Assert.ThrowsAsync<InvalidOperationException>(() => useCase.HandleAsync(BuildCommand()));
+		_mocker.GetMock<IPixWebhookEventRepository>().Verify(repo => repo.RegisterAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+		await useCase.HandleAsync(BuildCommand());
+
+		// Assert
+		Assert.Equal(PenaltyStatus.Paid, _penalty.Status);
+		Assert.Equal(ChallengeMemberStatus.Active, _member.Status);
+		_mocker.GetMock<IPenaltyRepository>().Verify(repo => repo.UpdateAsync(_penalty), Times.Once);
+		_mocker.GetMock<ILedgerRepository>().Verify(repo => repo.AddAsync(It.Is<LedgerEntry>(entry =>
+			entry.PenaltyId == _penalty.Id && entry.Amount == 10m)), Times.Exactly(2));
+		_mocker.GetMock<IChallengeMemberRepository>().Verify(repo => repo.UpdateAsync(_member), Times.Once);
+		_mocker.GetMock<IPixWebhookEventRepository>().Verify(repo => repo.RegisterAsync("evt_1", ConfirmPixPaymentUseCase.PaymentReceivedEvent), Times.Once);
+	}
+
 	private static ConfirmPixPaymentCommand BuildCommand(
 		string token = ValidToken,
 		string eventType = ConfirmPixPaymentUseCase.PaymentReceivedEvent,

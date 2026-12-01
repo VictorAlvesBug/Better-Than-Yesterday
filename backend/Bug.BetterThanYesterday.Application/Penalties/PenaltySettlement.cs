@@ -21,6 +21,16 @@ public static class PenaltySettlement
 	{
 		penalty.MarkAsPaid(paymentMethod, confirmedByUserId);
 		await penaltyRepository.UpdateAsync(penalty);
+		await CompleteAsync(penalty, penaltyRepository, ledgerRepository, challengeMemberRepository);
+	}
+
+	// Pode ser repetido: conclui a quitação se ela parou depois de marcar a multa como paga.
+	public static async Task CompleteAsync(
+		Penalty penalty,
+		IPenaltyRepository penaltyRepository,
+		ILedgerRepository ledgerRepository,
+		IChallengeMemberRepository challengeMemberRepository)
+	{
 		await FinePaymentBook.RecordAsync(ledgerRepository, penalty);
 		await UnblockIfClearAsync(penalty, penaltyRepository, challengeMemberRepository);
 	}

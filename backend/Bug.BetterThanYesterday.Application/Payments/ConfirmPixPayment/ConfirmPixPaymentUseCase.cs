@@ -48,6 +48,13 @@ public sealed class ConfirmPixPaymentUseCase(
 		if (penalty is null)
 			return Result.Rejected(Messages.PenaltyNotFound, RejectionType.NotFound);
 
+		if (penalty.Status == PenaltyStatus.Paid && penalty.PaymentMethod == PaymentMethod.Pix)
+			await PenaltySettlement.CompleteAsync(
+				penalty,
+				penaltyRepository,
+				ledgerRepository,
+				challengeMemberRepository);
+
 		if (penalty.Status != PenaltyStatus.Pending)
 			return Result.Rejected(Messages.PenaltyAlreadyPaid);
 
