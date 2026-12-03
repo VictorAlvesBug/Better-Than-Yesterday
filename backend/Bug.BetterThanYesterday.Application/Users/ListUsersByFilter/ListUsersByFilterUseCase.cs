@@ -14,6 +14,9 @@ public class ListUsersByFilterUseCase(IUserRepository userRepository)
 		try
 		{
 			command.Validate();
+
+			if (string.IsNullOrEmpty(command.Email) && !command.IsPlatformAdmin)
+				return Result.Rejected(Messages.EnterEmailToFindUsers, RejectionType.Forbidden);
 			
 			List<User> users = [];
 
@@ -29,7 +32,7 @@ public class ListUsersByFilterUseCase(IUserRepository userRepository)
 				users = await userRepository.ListAllAsync();
 			}
 
-			return Result.Success(users.Select(user => user.ToModel()), Messages.UsersSuccessfullyFound);
+			return Result.Success(users.Select(user => user.ToModelFor(command.RequesterId, command.IsPlatformAdmin)), Messages.UsersSuccessfullyFound);
 		}
 		catch (Exception ex)
 		{

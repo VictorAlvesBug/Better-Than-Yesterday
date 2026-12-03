@@ -16,4 +16,17 @@ internal static class UserMapper
 		PixKeyType = user.PixKey.GetPixKeyType(),
 		CreatedAt = user.CreatedAt
 	};
+
+	// Contato e chave Pix só para o próprio usuário e o admin da plataforma.
+	public static UserModel ToModelFor(this User user, Guid requesterId, bool isPlatformAdmin)
+		=> isPlatformAdmin || user.Id == requesterId ? user.ToModel() : user.ToPublicModel();
+
+	private static UserModel ToPublicModel(this User user) => new()
+	{
+		Id = user.Id,
+		Name = user.Name,
+		PhotoUrl = user.Photo is null ? null : user.Photo.Value,
+		Nickname = user.Nickname,
+		CreatedAt = user.CreatedAt
+	};
 }

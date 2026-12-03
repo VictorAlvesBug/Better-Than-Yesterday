@@ -19,7 +19,7 @@ public class GetUserByIdUseCase(IUserRepository userRepository)
 				return Result.Rejected(Messages.UserNotFound, RejectionType.NotFound);
 
 			return Result.Success(
-				user.ToModel(),
+				user.ToModelFor(command.RequesterId, command.IsPlatformAdmin),
 				Messages.UserSuccessfullyFound
 			);
 		}

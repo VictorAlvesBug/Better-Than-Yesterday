@@ -151,6 +151,7 @@ public static class Messages
 	public const string UserSuccessfullyDeleted = "Conta removida";
     public const string UserSuccessfullyFound = "Jogador encontrado";
     public const string UsersSuccessfullyFound = "Jogadores encontrados";
+    public const string EnterEmailToFindUsers = "Informe um e-mail para buscar jogadores";
     public const string UserSuccessfullyRegistered = "Conta criada. Bora para o primeiro desafio";
     public const string UserSuccessfullyUpdated = "Perfil atualizado";
     #endregion

@@ -15,7 +15,7 @@ public class GetUserByIdUseCaseTests : BaseUserUseCaseTests
 		// Arrange
 		var useCase = _mocker.CreateInstance<GetUserByIdUseCase>();
 		var firstUser = _mock.Users[0];
-		var command = new GetUserByIdCommand(firstUser.Id);
+		var command = new GetUserByIdCommand(firstUser.Id) { RequesterId = firstUser.Id };
 
 		// Act
 		var result = await useCase.HandleAsync(command);
@@ -50,5 +50,47 @@ public class GetUserByIdUseCaseTests : BaseUserUseCaseTests
 		Assert.Equal(Messages.UserNotFound, result.GetMessage());
 
 		_mock.UserRepository.Verify(repo => repo.GetByIdAsync(It.IsAny<Guid>()), Times.Once);
+	}
+
+	[Fact]
+	public async Task Test_GetUserByIdUseCase_OtherUser_ShouldReturnOnlyPublicData()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<GetUserByIdUseCase>();
+		var other = _mock.Users[1];
+		var command = new GetUserByIdCommand(other.Id) { RequesterId = _mock.Users[0].Id };
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsSuccess());
+
+		var resultData = Assert.IsType<Result<UserModel>>(result).Data;
+		Assert.Equal(other.Id, resultData.Id);
+		Assert.Equal(other.Name, resultData.Name);
+		Assert.Null(resultData.Email);
+		Assert.Null(resultData.PhoneNumber);
+		Assert.Null(resultData.PixKey);
+		Assert.Null(resultData.PixKeyType);
+	}
+
+	[Fact]
+	public async Task Test_GetUserByIdUseCase_PlatformAdmin_ShouldReturnFullUser()
+	{
+		// Arrange
+		var useCase = _mocker.CreateInstance<GetUserByIdUseCase>();
+		var other = _mock.Users[1];
+		var command = new GetUserByIdCommand(other.Id) { RequesterId = Guid.NewGuid(), IsPlatformAdmin = true };
+
+		// Act
+		var result = await useCase.HandleAsync(command);
+
+		// Assert
+		Assert.True(result.IsSuccess());
+
+		var resultData = Assert.IsType<Result<UserModel>>(result).Data;
+		Assert.Equal(other.Email.Value, resultData.Email);
+		Assert.Equal(other.PixKey.Value, resultData.PixKey);
 	}
 }
